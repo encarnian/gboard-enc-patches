@@ -57,9 +57,10 @@ jobs:
           ### Gboard Enhancement Patches Suite
 
           #### ✨ Features
-          - **Backspace Repeat Haptic Feedback**: Delivers continuous tactile pulses on each repeated character deletion when holding down the backspace key (with empty text suppression and settings toggle).
-          - **Enter Key Tasker Event**: Dispatches a high-priority Android Intent broadcast (`dev.custom.gboard.ENTER_PRESSED`) to Tasker whenever the Enter or IME action key is pressed, including active package, action type, and cursor text.
-          - **Glide Trail Customization**: Samsung Keyboard / Good Lock (Keys Cafe) style glide typing trail customization (fade speed, dynamic Rainbow RGB, color presets, stroke thickness, and tail length decay).
+          - **Gboard 18.8.3 & 18.0.3 Support (100% Dynamic Resolution)**: Zero hardcoded obfuscated class/method/field names or hex resource IDs; supports Morphe Patcher 2.x selective resource decoding.
+          - **Backspace Repeat Haptic Feedback**: Continuous native tactile pulses while holding backspace, with haptic style picker (Match Keypress / Light Crisp Tick / Subtle Release / Custom 1–100 ms strength + live test button), repeat interval throttle (0–150 ms), throttled pref caching, and fixed null-text handling for terminals/WebViews.
+          - **Glide Trail Customization**: Light/Dark adaptive HSV Color Wheel with tap-to-edit Hex input and live tapered trail preview, Rainbow RGB with cycle-speed control and automatic UI switch sync, Opacity slider (10–100%), Fade Duration (200–4000 ms), Width (2–40 dp), Length (5–100 pts) with fixed proportional tail taper math, and zero-GC color caching.
+          - **Enter Key Tasker Event**: Dispatches a high-priority Android Intent broadcast (`dev.custom.gboard.ENTER_PRESSED`) to Tasker whenever the Enter or IME action key is pressed, with DE/CE storage support.
           - **Morphe Independent Selection**: All patches can be individually enabled or combined together in Morphe Manager.
 
           #### 📱 Add to Morphe App

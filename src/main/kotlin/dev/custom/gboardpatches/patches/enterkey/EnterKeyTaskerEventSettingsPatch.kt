@@ -1,12 +1,16 @@
 package dev.custom.gboardpatches.patches.enterkey
 
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.resourcePatch
+import dev.custom.gboardpatches.patches.shared.ANDROID_NS
+import dev.custom.gboardpatches.patches.shared.GboardCompatibility
+import dev.custom.gboardpatches.patches.shared.findPreferenceByKey
+import dev.custom.gboardpatches.patches.shared.getAllElements
+import dev.custom.gboardpatches.patches.shared.getAndroidAttr
+import dev.custom.gboardpatches.patches.shared.loadStringTableReadOnly
+import dev.custom.gboardpatches.patches.shared.resolveStringRef
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
-private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 private const val SETTING_PREFERENCES_XML = "res/xml/setting_preferences.xml"
 const val PREF_KEY_SEND_ENTER_TASKER_EVENT = "pref_key_send_enter_tasker_event"
 
@@ -17,29 +21,20 @@ const val PREF_KEY_SEND_ENTER_TASKER_EVENT = "pref_key_send_enter_tasker_event"
 val enterKeyTaskerEventSettingsPatch = resourcePatch(
     description = "Adds Enter key Tasker event toggle to Gboard Preferences."
 ) {
-    compatibleWith(
-        Compatibility(
-            name = "Gboard",
-            packageName = "com.google.android.inputmethod.latin",
-            targets = listOf(
-                AppTarget(version = "18.0.3.954559732-release-arm64-v8a"),
-                AppTarget(version = "18.0.3"),
-                AppTarget(version = null, isExperimental = true)
-            )
-        )
-    )
+    compatibleWith(GboardCompatibility.GBOARD)
 
     execute {
+        val stringTable = loadStringTableReadOnly()
         val document = document(SETTING_PREFERENCES_XML)
         try {
-            applyEnterKeySettingsPatch(document)
+            applyEnterKeySettingsPatch(document, stringTable)
         } finally {
             document.close()
         }
     }
 }
 
-internal fun applyEnterKeySettingsPatch(document: Document) {
+internal fun applyEnterKeySettingsPatch(document: Document, stringTable: Map<String, String>) {
     val root = document.documentElement ?: return
 
     // Avoid duplicate insertions if applied more than once
@@ -47,27 +42,31 @@ internal fun applyEnterKeySettingsPatch(document: Document) {
         return
     }
 
-    // Locate the "Key tap" category or last element in that category
     var keyTapCategory: Element? = null
     var lastPrefInKeyTap: Element? = null
 
     val allElements = getAllElements(root)
     for (el in allElements) {
-        val key = el.getAndroidAttr("key")
+        val rawKey = el.getAndroidAttr("key")
+        val resolvedKey = resolveStringRef(rawKey, stringTable)
+        val resolvedTitle = resolveStringRef(el.getAndroidAttr("title"), stringTable)
+
         if (el.tagName.endsWith("PreferenceCategory")) {
-            if (key.contains("0x7f140cf3") || key.contains("key_press") ||
-                el.getAndroidAttr("title").contains("Key tap") ||
-                el.getAndroidAttr("title").contains("0x7f140cf4")
+            if (resolvedKey == "setting_key_press_category_key" ||
+                resolvedKey.contains("key_press") ||
+                resolvedTitle.equals("Key tap", ignoreCase = true)
             ) {
                 keyTapCategory = el
             }
         }
-        if (key.contains("0x7f140a76") || key.contains("long_press_delay")) {
+        if (resolvedKey == "key_long_press_delay" ||
+            resolvedKey.contains("long_press_delay") ||
+            el.tagName.endsWith("LongPressDelayPreference")
+        ) {
             lastPrefInKeyTap = el
         }
     }
 
-    // Create the SwitchPreferenceCompat element
     val switchPref = document.createElement("SwitchPreferenceCompat").apply {
         setAttributeNS(ANDROID_NS, "android:persistent", "true")
         setAttributeNS(ANDROID_NS, "android:title", "Send Enter key to Tasker")
@@ -89,38 +88,4 @@ internal fun applyEnterKeySettingsPatch(document: Document) {
     } else {
         root.appendChild(switchPref)
     }
-}
-
-private fun getAllElements(root: Element): List<Element> {
-    val list = mutableListOf<Element>()
-    fun traverse(node: Element) {
-        list.add(node)
-        val children = node.childNodes
-        for (i in 0 until children.length) {
-            val child = children.item(i)
-            if (child is Element) {
-                traverse(child)
-            }
-        }
-    }
-    traverse(root)
-    return list
-}
-
-private fun findPreferenceByKey(root: Element, targetKey: String): Element? {
-    return getAllElements(root).firstOrNull { it.getAndroidAttr("key") == targetKey }
-}
-
-private fun Element.getAndroidAttr(localName: String): String {
-    val nsVal = getAttributeNS(ANDROID_NS, localName)
-    if (nsVal.isNotEmpty()) return nsVal
-    val direct = getAttribute("android:$localName")
-    if (direct.isNotEmpty()) return direct
-    for (i in 0 until attributes.length) {
-        val attr = attributes.item(i)
-        if (attr.localName == localName || attr.nodeName.substringAfterLast(':') == localName) {
-            return attr.nodeValue ?: ""
-        }
-    }
-    return ""
 }

@@ -29,7 +29,7 @@ This repository provides three independent patches that can be selected individu
 
 2. **Patch Gboard**:
    - In Morphe, navigate to the **Patcher** tab.
-   - Select **Gboard** (`18.0.3.954559732-release-arm64-v8a` or compatible).
+   - Select **Gboard** (`18.8.3.1022711984-release-arm64-v8a`, `18.0.3.954559732-release-arm64-v8a`, or compatible).
    - In the patch selection list, you will see all available patches:
      - ☑️ **Backspace Repeat Haptic Feedback**
      - ☑️ **Enter Key Tasker Event**
@@ -41,15 +41,17 @@ This repository provides three independent patches that can be selected individu
 
 ## ⚡ Patch 1: Backspace Repeat Haptic Feedback
 
-- **How it works:** Hooks into Gboard's repeat key dispatch pipeline. While backspace is held down, every deletion step fires a tactile pulse via Gboard's native haptic player.
-- **Smart suppression:** If the cursor is at the beginning of a line/field and no text is deleted, vibration is automatically suppressed.
-- **Gboard Settings:** Adds a toggle under *Settings -> Preferences -> Key tap* (*"Backspace repeat haptic feedback"*).
+- **How it works:** Dynamically hooks Gboard's repeat key dispatch pipeline and native `PressEffectPlayer` (`PressEffectPlayerImpl.performBasicTapEffect`). While backspace is held down, every deletion step fires a native tactile pulse.
+- **Haptic Style & Custom Strength:** Choose between **Match Gboard keypress**, **Light crisp tick** (text-handle click), **Subtle release**, or **Custom strength (1–100 ms)** with a live test-vibration button right in the dialog.
+- **Repeat Interval Throttle:** Optionally set a minimum interval (0–150 ms) between repeat pulses so fast deletion stays crisp instead of blurring into a buzz.
+- **Smart suppression:** Automatically suppresses vibration when the cursor is at the start of an empty field with no selection, while still vibrating in terminals, WebViews, and password fields where editors return `null` for cursor text.
+- **Gboard Settings:** Adds toggle, style, and interval controls under *Settings -> Preferences -> Key tap*.
 
 ---
 
 ## ⚡ Patch 2: Enter Key Tasker Event
 
-- **How it works:** Hooks into Gboard's central input dispatch pipeline (`GoogleInputMethodService.dD`). Whenever the bottom-right key is pressed—whether for a standard newline (keycode 66/160) or an IME action (Send, Search, Go, Done, Next)—an Intent broadcast is immediately dispatched with zero latency.
+- **How it works:** Dynamically hooks Gboard's central input dispatch pipeline (`GoogleInputMethodService`). Whenever the bottom-right key is pressed—whether for a standard newline (keycode 66/160) or an IME action (Send, Search, Go, Done, Next)—an Intent broadcast is immediately dispatched with zero latency.
 - **Gboard Settings:** Adds a toggle under *Settings -> Preferences -> Key tap* (*"Send Enter key to Tasker"*).
 
 ### Tasker Setup Guide
@@ -84,14 +86,15 @@ This repository provides three independent patches that can be selected individu
 
 Customizes Gboard's glide typing gesture trail with full visual control inspired by Samsung Keyboard's Keys Cafe:
 
-- **How it works:** Hooks Gboard's `GestureOverlayView` and trail point fade processor (`mvs.g`). Replaces the hardcoded 1000ms fade timer with a dynamically configurable decay clock and adjusts stroke width, point retention buffer, alpha decay rate, and paint color filter in real time.
-- **Interactive HSV Color Wheel:** Tap the color wheel setting to open a full color picker dialog featuring a radial HSV wheel, brightness slider, live hex code preview, 8 quick presets, and a "Reset to Theme" option.
-- **Dynamic Rainbow RGB Mode:** Continuously cycles through the HSV color spectrum based on system uptime, giving the trail a vivid moving RGB wave effect while gliding.
+- **How it works:** Dynamically hooks Gboard's `GestureOverlayView` and gesture path processor. Replaces the hardcoded 1000ms fade timer with a dynamically configurable decay clock and adjusts stroke width, opacity, point retention buffer, proportional tail taper decay, and paint color filter with zero-GC caching.
+- **Interactive HSV Color Wheel + Hex Input:** Tap the color wheel setting to open a Light/Dark adaptive color picker featuring a live tapered trail preview, radial HSV wheel, tap-to-edit `#RRGGBB` hex input, brightness slider, 9 quick presets, and a "Reset to Theme" option. Picking a solid color automatically syncs the Rainbow RGB toggle off.
+- **Dynamic Rainbow RGB Mode + Speed Control:** Continuously cycles through the HSV color spectrum with a dedicated cycle-speed slider (400ms turbo to 8000ms chill).
 - **Continuous Control Sliders:**
-  - **Fade Duration (Speed):** Slider from 200ms (ultra-fast, snappy) to 4000ms (slow lingering ribbon) with live numeric value display.
-  - **Width & Thickness:** Slider from 2dp (thin hairline) to 40dp (thick prominent glow) with live numeric value display.
-  - **Length & Retention:** Slider from 5 points (tight compact tail) to 100 points (extended full trail ribbon) with live numeric value display.
-- **Grouped Settings:** All customization controls are cleanly grouped under a dedicated *"Glide Trail Customizations"* category directly beneath the stock "Show gesture trail" toggle in *Settings -> Glide typing*, and automatically enable/disable together.
+  - **Opacity:** Slider from 10% (subtle) to 100% (solid) with live preview.
+  - **Fade Duration (Speed):** Slider from 200ms (ultra-fast, snappy) to 4000ms (slow lingering ribbon).
+  - **Width & Thickness:** Slider from 2dp (thin hairline) to 40dp (thick prominent glow) with live preview.
+  - **Length & Retention:** Slider from 5 points (tight compact tail) to 100 points (extended full trail ribbon) with proportional smooth tail taper.
+- **Grouped Settings:** All customization controls are cleanly grouped under a dedicated *"Glide Trail Customizations"* category directly beneath the stock "Glide trail" toggle in *Settings -> Glide typing*, and automatically enable/disable together.
 
 ---
 
@@ -107,6 +110,6 @@ cd gboard-enc-patches
 ```
 
 Compiled outputs will be located in `dist/`:
-- `dist/patches-1.4.2.mpp`: Release bundle for Morphe Manager.
+- `dist/patches-2.0.0.mpp`: Release bundle for Morphe Manager.
 - `dist/gboard-backspace-haptics.jar`: Standard JAR format.
 

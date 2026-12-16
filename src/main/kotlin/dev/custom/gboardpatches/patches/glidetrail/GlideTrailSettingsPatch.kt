@@ -1,12 +1,16 @@
 package dev.custom.gboardpatches.patches.glidetrail
 
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.resourcePatch
+import dev.custom.gboardpatches.patches.shared.ANDROID_NS
+import dev.custom.gboardpatches.patches.shared.GboardCompatibility
+import dev.custom.gboardpatches.patches.shared.findPreferenceByKey
+import dev.custom.gboardpatches.patches.shared.getAllElements
+import dev.custom.gboardpatches.patches.shared.getAndroidAttr
+import dev.custom.gboardpatches.patches.shared.loadStringTableReadOnly
+import dev.custom.gboardpatches.patches.shared.resolveStringRef
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
-private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 private const val SETTING_GESTURE_XML = "res/xml/setting_gesture.xml"
 
 // Master Toggle
@@ -14,44 +18,37 @@ const val PREF_KEY_GLIDE_TRAIL_CUSTOM_ENABLED = "pref_key_glide_trail_custom_ena
 
 // Color & Rainbow
 const val PREF_KEY_GLIDE_TRAIL_RAINBOW = "pref_key_glide_trail_rainbow"
+const val PREF_KEY_GLIDE_TRAIL_RAINBOW_SPEED = "pref_key_glide_trail_rainbow_speed"
 const val PREF_KEY_GLIDE_TRAIL_COLOR_WHEEL = "pref_key_glide_trail_color_wheel"
 const val PREF_KEY_GLIDE_TRAIL_CUSTOM_COLOR = "pref_key_glide_trail_custom_color"
 
 // Sliders (Continuous control)
+const val PREF_KEY_GLIDE_TRAIL_OPACITY = "pref_key_glide_trail_opacity"
 const val PREF_KEY_GLIDE_TRAIL_SPEED_MS = "pref_key_glide_trail_speed_ms"
 const val PREF_KEY_GLIDE_TRAIL_WIDTH_DP = "pref_key_glide_trail_width_dp"
 const val PREF_KEY_GLIDE_TRAIL_LENGTH_PTS = "pref_key_glide_trail_length_pts"
 
 /**
  * Resource patch that injects comprehensive glide typing trail customization options
- * into Gboard Settings under Glide typing (res/xml/setting_gesture.xml).
+ * into Gboard Settings under Glide typing (`res/xml/setting_gesture.xml`).
  */
 val glideTrailSettingsPatch = resourcePatch(
     description = "Adds glide typing trail customization preferences to Gboard Settings."
 ) {
-    compatibleWith(
-        Compatibility(
-            name = "Gboard",
-            packageName = "com.google.android.inputmethod.latin",
-            targets = listOf(
-                AppTarget(version = "18.0.3.954559732-release-arm64-v8a"),
-                AppTarget(version = "18.0.3"),
-                AppTarget(version = null, isExperimental = true)
-            )
-        )
-    )
+    compatibleWith(GboardCompatibility.GBOARD)
 
     execute {
+        val stringTable = loadStringTableReadOnly()
         val document = document(SETTING_GESTURE_XML)
         try {
-            applyGlideTrailSettingsPatch(document)
+            applyGlideTrailSettingsPatch(document, stringTable)
         } finally {
             document.close()
         }
     }
 }
 
-internal fun applyGlideTrailSettingsPatch(document: Document) {
+internal fun applyGlideTrailSettingsPatch(document: Document, stringTable: Map<String, String>) {
     val root = document.documentElement ?: return
 
     // Avoid duplicate insertions
@@ -59,18 +56,22 @@ internal fun applyGlideTrailSettingsPatch(document: Document) {
         return
     }
 
-    // 1. Locate the master "Glide trail" preference (key contains 0x7f140a54 or pref_gesture_preview_trail)
+    // 1. Dynamically locate the stock "Glide trail" preference by resolved string key
     var gestureTrailPref: Element? = null
     val allElements = getAllElements(root)
     for (el in allElements) {
-        val key = el.getAndroidAttr("key")
-        if (key.contains("0x7f140a54") || key.contains("pref_gesture_preview_trail")) {
+        val rawKey = el.getAndroidAttr("key")
+        val resolvedKey = resolveStringRef(rawKey, stringTable)
+        if (resolvedKey == "pref_gesture_preview_trail" ||
+            resolvedKey.contains("gesture_preview_trail") ||
+            rawKey.contains("pref_gesture_preview_trail")
+        ) {
             gestureTrailPref = el
             break
         }
     }
 
-    // Fallback if key not found: find 2nd child in PreferenceScreen
+    // Fallback: 2nd preference element inside PreferenceScreen (right after "Glide typing")
     val anchorNode = gestureTrailPref ?: root.childNodes.run {
         var count = 0
         var found: Element? = null
@@ -88,7 +89,7 @@ internal fun applyGlideTrailSettingsPatch(document: Document) {
     }
 
     val dependencyKey = gestureTrailPref?.getAndroidAttr("key")?.takeIf { it.isNotEmpty() }
-        ?: "@string/_0_resource_name_obfuscated_res_0x7f140a54"
+        ?: anchorNode?.getAndroidAttr("key")?.takeIf { it.isNotEmpty() }
 
     fun createSwitch(
         key: String,
@@ -141,12 +142,12 @@ internal fun applyGlideTrailSettingsPatch(document: Document) {
         appendChild(createSwitch(
             key = PREF_KEY_GLIDE_TRAIL_CUSTOM_ENABLED,
             title = "Customize glide trail",
-            summary = "Adjust glide typing trail color, speed, width, and length",
+            summary = "Adjust glide typing trail color, opacity, speed, thickness, and length",
             defaultValue = "true",
             dependency = null
         ))
 
-        // 2. Rainbow RGB Switch
+        // 2. Rainbow RGB Switch & Cycle Speed
         appendChild(createSwitch(
             key = PREF_KEY_GLIDE_TRAIL_RAINBOW,
             title = "Rainbow RGB effect",
@@ -155,15 +156,30 @@ internal fun applyGlideTrailSettingsPatch(document: Document) {
             dependency = PREF_KEY_GLIDE_TRAIL_CUSTOM_ENABLED
         ))
 
+        appendChild(createPreference(
+            key = PREF_KEY_GLIDE_TRAIL_RAINBOW_SPEED,
+            title = "Rainbow cycle speed",
+            summary = "Cycle speed: 2200 ms per loop (Tap to adjust)",
+            dependency = PREF_KEY_GLIDE_TRAIL_RAINBOW
+        ))
+
         // 3. Color Wheel Dialog Preference
         appendChild(createPreference(
             key = PREF_KEY_GLIDE_TRAIL_COLOR_WHEEL,
             title = "Trail color wheel",
-            summary = "Tap to choose custom color with color wheel picker",
+            summary = "Tap to choose custom color with color wheel or hex code",
             dependency = PREF_KEY_GLIDE_TRAIL_CUSTOM_ENABLED
         ))
 
-        // 4. Sliders (Duration, Width, Length) via interactive Slider Dialog Preferences
+        // 4. Opacity Slider
+        appendChild(createPreference(
+            key = PREF_KEY_GLIDE_TRAIL_OPACITY,
+            title = "Trail opacity",
+            summary = "Opacity: 98% (Tap to adjust)",
+            dependency = PREF_KEY_GLIDE_TRAIL_CUSTOM_ENABLED
+        ))
+
+        // 5. Fade Duration, Width, Length Sliders
         appendChild(createPreference(
             key = PREF_KEY_GLIDE_TRAIL_SPEED_MS,
             title = "Trail fade duration",
@@ -181,52 +197,17 @@ internal fun applyGlideTrailSettingsPatch(document: Document) {
         appendChild(createPreference(
             key = PREF_KEY_GLIDE_TRAIL_LENGTH_PTS,
             title = "Trail length & tail retention",
-            summary = "Tail retention: 5 (compact) to 100 (extended ribbon) points",
+            summary = "Stroke retention: 5 (compact) to 100 (extended ribbon) points",
             dependency = PREF_KEY_GLIDE_TRAIL_CUSTOM_ENABLED
         ))
     }
 
-    // Insert the entire consolidated category right after anchorNode
+    // Insert the consolidated category right after the stock "Glide trail" toggle
     val parent = anchorNode?.parentNode ?: root
     val insertReference = anchorNode?.nextSibling
-
     if (insertReference == null) {
         parent.appendChild(trailCategory)
     } else {
         parent.insertBefore(trailCategory, insertReference)
     }
-}
-
-private fun getAllElements(root: Element): List<Element> {
-    val list = mutableListOf<Element>()
-    fun traverse(node: Element) {
-        list.add(node)
-        val children = node.childNodes
-        for (i in 0 until children.length) {
-            val child = children.item(i)
-            if (child is Element) {
-                traverse(child)
-            }
-        }
-    }
-    traverse(root)
-    return list
-}
-
-private fun findPreferenceByKey(root: Element, targetKey: String): Element? {
-    return getAllElements(root).firstOrNull { it.getAndroidAttr("key") == targetKey }
-}
-
-private fun Element.getAndroidAttr(localName: String): String {
-    val nsVal = getAttributeNS(ANDROID_NS, localName)
-    if (nsVal.isNotEmpty()) return nsVal
-    val direct = getAttribute("android:$localName")
-    if (direct.isNotEmpty()) return direct
-    for (i in 0 until attributes.length) {
-        val attr = attributes.item(i)
-        if (attr.localName == localName || attr.nodeName.substringAfterLast(':') == localName) {
-            return attr.nodeValue ?: ""
-        }
-    }
-    return ""
 }

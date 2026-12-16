@@ -52,7 +52,7 @@ if [ ! -f "${MORPHE_JAR}" ]; then
         cp "${HOME}/.local/morphe/morphe-cli.jar" "${MORPHE_JAR}"
     else
         echo "Downloading morphe-desktop jar..."
-        curl -fSL -o "${MORPHE_JAR}" "https://github.com/MorpheApp/morphe-desktop/releases/download/v1.16.0/morphe-desktop-1.16.0-all.jar"
+        curl -fSL -o "${MORPHE_JAR}" "https://github.com/MorpheApp/morphe-desktop/releases/download/v2.7.0/morphe-desktop-2.7.0-all.jar"
     fi
 fi
 echo "Using Morphe Framework: ${MORPHE_JAR}"
@@ -94,19 +94,19 @@ if [ ${#JAVA_SOURCES[@]} -gt 0 ]; then
     echo "Compiling Java extension sources (${#JAVA_SOURCES[@]} files)..."
     "${JAVAC_BIN}" -cp "${ANDROID_JAR}" -d "${JAVA_BUILD_DIR}" "${JAVA_SOURCES[@]}"
 
-    echo "Compiling colorwheel.dex with D8..."
-    CW_DEX_DIR="${BUILD_DIR}/dex_cw"
-    rm -rf "${CW_DEX_DIR}"
-    mkdir -p "${CW_DEX_DIR}"
+    echo "Compiling gboard_ui.dex with D8..."
+    UI_DEX_DIR="${BUILD_DIR}/dex_ui"
+    rm -rf "${UI_DEX_DIR}"
+    mkdir -p "${UI_DEX_DIR}"
     mapfile -t JAVA_CLASSES < <(find "${JAVA_BUILD_DIR}" -name "*.class")
     "${JAVA}" -cp "${R8_JAR}" com.android.tools.r8.D8 \
         --release \
         --min-api 26 \
-        --output "${CW_DEX_DIR}" \
+        --output "${UI_DEX_DIR}" \
         "${JAVA_CLASSES[@]}" \
         --lib "${ANDROID_JAR}"
-    cp "${CW_DEX_DIR}/classes.dex" "${BUILD_DIR}/colorwheel.dex"
-    rm -rf "${CW_DEX_DIR}" "${JAVA_BUILD_DIR}"
+    cp "${UI_DEX_DIR}/classes.dex" "${BUILD_DIR}/gboard_ui.dex"
+    rm -rf "${UI_DEX_DIR}" "${JAVA_BUILD_DIR}"
 fi
 
 # 6. Create Manifest
@@ -123,7 +123,7 @@ Author: ausamnco
 Contact: https://github.com/ausamnco/gboard-enc-patches/issues
 Website: https://github.com/ausamnco/gboard-enc-patches
 License: GPLv3
-Patcher-Version: 1.8.0
+Patcher-Version: 2.7.0
 EOF
 
 # 7. Package temporary jar for D8 dexing
@@ -156,9 +156,9 @@ JAR_OUTPUT="${DIST_DIR}/gboard-backspace-haptics.jar"
 echo "Packaging final patch bundle ${MPP_OUTPUT}..."
 rm -f "${MPP_OUTPUT}" "${JAR_OUTPUT}"
 "${JAR_BIN}" -cfm "${MPP_OUTPUT}" "${MANIFEST_FILE}" -C "${BUILD_DIR}" dev -C "${BUILD_DIR}" classes.dex
-if [ -f "${BUILD_DIR}/colorwheel.dex" ]; then
-    echo "Adding colorwheel.dex to patch bundle..."
-    "${JAR_BIN}" -uf "${MPP_OUTPUT}" -C "${BUILD_DIR}" colorwheel.dex
+if [ -f "${BUILD_DIR}/gboard_ui.dex" ]; then
+    echo "Adding gboard_ui.dex to patch bundle..."
+    "${JAR_BIN}" -uf "${MPP_OUTPUT}" -C "${BUILD_DIR}" gboard_ui.dex
 fi
 if [ -d "${BUILD_DIR}/META-INF" ]; then
     "${JAR_BIN}" -uf "${MPP_OUTPUT}" -C "${BUILD_DIR}" META-INF
@@ -167,7 +167,7 @@ cp "${MPP_OUTPUT}" "${JAR_OUTPUT}"
 
 # 10. Verify using Morphe CLI
 echo "Validating patch package with Morphe CLI..."
-"${JAVA}" -jar "${MORPHE_JAR}" list-patches --patches="${MPP_OUTPUT}"
+"${JAVA}" -jar "${MORPHE_JAR}" list-patches --patches="${MPP_OUTPUT}" -p -v
 
 echo "=== Build Complete ==="
 echo "Morphe Release Asset : ${MPP_OUTPUT}"
