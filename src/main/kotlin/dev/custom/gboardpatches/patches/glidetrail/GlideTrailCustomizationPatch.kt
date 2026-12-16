@@ -8,7 +8,6 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
@@ -17,6 +16,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.value.ImmutableLongEncodedValue
 import dev.custom.gboardpatches.patches.shared.GboardCompatibility
 import dev.custom.gboardpatches.patches.shared.gboardSettingsUiBridgePatch
@@ -123,7 +123,12 @@ val glideTrailCustomizationPatch = bytecodePatch(
         }
         val setColorCallIns = initInstructions[setColorCallIndex]
         val setColorMethodName = ((setColorCallIns as ReferenceInstruction).reference as MethodReference).name
-        val stockColorReg = (setColorCallIns as? FiveRegisterInstruction)?.registerD ?: 0
+        val setColorMethod = overlayClass.methods.firstOrNull { m ->
+            m.name == setColorMethodName &&
+                m.returnType == "V" &&
+                m.parameterTypes.size == 1 &&
+                m.parameterTypes[0].toString() == "I"
+        } ?: error("Method $setColorMethodName(I)V not found in GestureOverlayView")
 
         // 3. Add custom state fields to GestureOverlayView
         fun addFieldIfMissing(name: String, type: String, accessFlags: Int) {
@@ -158,9 +163,11 @@ val glideTrailCustomizationPatch = bytecodePatch(
         addFieldIfMissing("morpheStockWidthDecay", "F", AccessFlags.PUBLIC.value)
         addFieldIfMissing("morpheLastPrefCheck", "J", AccessFlags.PUBLIC.value)
         addFieldIfMissing("morpheLastAppliedColor", "I", AccessFlags.PUBLIC.value)
+        addFieldIfMissing("morpheActiveCustomColor", "I", AccessFlags.PUBLIC.value)
         addFieldIfMissing("morpheRainbowDivisor", "J", AccessFlags.PUBLIC.value)
         addFieldIfMissing("morpheIsRainbow", "Z", AccessFlags.PUBLIC.value)
         addFieldIfMissing("morpheCustomApplied", "Z", AccessFlags.PUBLIC.value)
+        addFieldIfMissing("morpheInternalColorCall", "Z", AccessFlags.PUBLIC.value)
 
         // 4. Ensure morpheFadeDuration is initialized in GestureOverlayView.<clinit>
         val clinitMethod = overlayClass.methods.firstOrNull { it.name == "<clinit>" }
@@ -209,6 +216,37 @@ val glideTrailCustomizationPatch = bytecodePatch(
             overlayClass.methods.add(newClinit)
         }
 
+        // 4b. Add morpheSetColorInternal(I)V helper (marks call as internal and skips redundant filter allocations)
+        val setColorInternalName = "morpheSetColorInternal"
+        if (overlayClass.methods.none { it.name == setColorInternalName }) {
+            val setColorInternalSmali = """
+                iget v0, p0, $OVERLAY_TYPE->morpheLastAppliedColor:I
+                if-eq p1, v0, :cond_skip_setcolor
+                const/4 v0, 0x1
+                iput-boolean v0, p0, $OVERLAY_TYPE->morpheInternalColorCall:Z
+                invoke-virtual {p0, p1}, $OVERLAY_TYPE->$setColorMethodName(I)V
+                const/4 v0, 0x0
+                iput-boolean v0, p0, $OVERLAY_TYPE->morpheInternalColorCall:Z
+                :cond_skip_setcolor
+                return-void
+            """.trimIndent()
+
+            overlayClass.methods.add(
+                ImmutableMethod(
+                    overlayClass.type,
+                    setColorInternalName,
+                    listOf(ImmutableMethodParameter("I", null, null)),
+                    "V",
+                    AccessFlags.PRIVATE.value or AccessFlags.FINAL.value,
+                    null,
+                    null,
+                    MutableMethodImplementation(4)
+                ).toMutable().apply {
+                    addInstructions(0, setColorInternalSmali)
+                }
+            )
+        }
+
         // 5. Add morpheOnDrawHook to GestureOverlayView
         val onDrawHookName = "morpheOnDrawHook"
         if (overlayClass.methods.none { it.name == onDrawHookName }) {
@@ -243,10 +281,7 @@ val glideTrailCustomizationPatch = bytecodePatch(
 
                 invoke-static {v1}, Landroid/graphics/Color;->HSVToColor([F)I
                 move-result v0
-                iget v1, p0, $OVERLAY_TYPE->morpheLastAppliedColor:I
-                if-eq v0, v1, :cond_check_time
-                iput v0, p0, $OVERLAY_TYPE->morpheLastAppliedColor:I
-                invoke-virtual {p0, v0}, $OVERLAY_TYPE->$setColorMethodName(I)V
+                invoke-direct {p0, v0}, $OVERLAY_TYPE->$setColorInternalName(I)V
 
                 :cond_check_time
                 # 2. Refresh SharedPreferences at most once every 500ms
@@ -313,6 +348,7 @@ val glideTrailCustomizationPatch = bytecodePatch(
                 const/4 v1, 0x0
                 iput-boolean v1, p0, $OVERLAY_TYPE->morpheCustomApplied:Z
                 iput-boolean v1, p0, $OVERLAY_TYPE->morpheIsRainbow:Z
+                iput v1, p0, $OVERLAY_TYPE->morpheActiveCustomColor:I
                 const-wide/16 v1, 0x3e8
                 sput-wide v1, $OVERLAY_TYPE->morpheFadeDuration:J
 
@@ -347,10 +383,7 @@ val glideTrailCustomizationPatch = bytecodePatch(
 
                 iget v1, p0, $OVERLAY_TYPE->morpheStockColor:I
                 if-eqz v1, :cond_skip_color
-                iget v2, p0, $OVERLAY_TYPE->morpheLastAppliedColor:I
-                if-eq v1, v2, :cond_skip_color
-                iput v1, p0, $OVERLAY_TYPE->morpheLastAppliedColor:I
-                invoke-virtual {p0, v1}, $OVERLAY_TYPE->$setColorMethodName(I)V
+                invoke-direct {p0, v1}, $OVERLAY_TYPE->$setColorInternalName(I)V
                 :cond_skip_color
                 return-void
 
@@ -365,6 +398,9 @@ val glideTrailCustomizationPatch = bytecodePatch(
                 move-result v1
                 iput-boolean v1, p0, $OVERLAY_TYPE->morpheIsRainbow:Z
                 if-eqz v1, :cond_check_custom_color
+
+                const/4 v2, 0x0
+                iput v2, p0, $OVERLAY_TYPE->morpheActiveCustomColor:I
 
                 # Rainbow speed -> divisor = max(1, cycleMs / 360)
                 const-string v1, "$PREF_KEY_GLIDE_TRAIL_RAINBOW_SPEED"
@@ -389,15 +425,13 @@ val glideTrailCustomizationPatch = bytecodePatch(
                 const/4 v2, 0x0
                 invoke-static {v0, v1, v2}, $UI_BRIDGE_CLASS->getPrefInt(Landroid/content/Context;Ljava/lang/String;I)I
                 move-result v1
+                iput v1, p0, $OVERLAY_TYPE->morpheActiveCustomColor:I
                 if-nez v1, :cond_apply_solid_color
                 iget v1, p0, $OVERLAY_TYPE->morpheStockColor:I
 
                 :cond_apply_solid_color
                 if-eqz v1, :cond_opacity_check
-                iget v2, p0, $OVERLAY_TYPE->morpheLastAppliedColor:I
-                if-eq v1, v2, :cond_opacity_check
-                iput v1, p0, $OVERLAY_TYPE->morpheLastAppliedColor:I
-                invoke-virtual {p0, v1}, $OVERLAY_TYPE->$setColorMethodName(I)V
+                invoke-direct {p0, v1}, $OVERLAY_TYPE->$setColorInternalName(I)V
 
                 # 3. Opacity Slider (10% - 100% -> track alpha 25 - 255 in v3)
                 :cond_opacity_check
@@ -511,13 +545,45 @@ val glideTrailCustomizationPatch = bytecodePatch(
             )
         }
 
-        // 7. Hook GestureOverlayView init method (Context, AttributeSet)V
-        // 7a. Capture stock color & seed lastAppliedColor right before setColor(I)V
-        initMethod.addInstructions(
-            setColorCallIndex,
+        // 7. Hook GestureOverlayView setColor(I)V (implements Gboard's theme-colorable interface Ltoz/Lstm).
+        // Gboard's theme applier invokes setColor(themeBlue) asynchronously after inflation and on theme refreshes.
+        // Intercepting it here keeps morpheLastAppliedColor synchronized, tracks live stock theme color,
+        // and prevents Gboard from resetting an active custom or rainbow color back to theme blue.
+        setColorMethod.addInstructions(
+            0,
             """
-            iput v$stockColorReg, p0, $OVERLAY_TYPE->morpheStockColor:I
-            iput v$stockColorReg, p0, $OVERLAY_TYPE->morpheLastAppliedColor:I
+            iget-boolean v0, p0, $OVERLAY_TYPE->morpheInternalColorCall:Z
+            if-eqz v0, :cond_morphe_ext_color
+            const/4 v0, 0x0
+            iput-boolean v0, p0, $OVERLAY_TYPE->morpheInternalColorCall:Z
+            iput p1, p0, $OVERLAY_TYPE->morpheLastAppliedColor:I
+            goto :cond_morphe_apply_color
+
+            :cond_morphe_ext_color
+            iput p1, p0, $OVERLAY_TYPE->morpheStockColor:I
+
+            iget-boolean v0, p0, $OVERLAY_TYPE->morpheCustomApplied:Z
+            if-eqz v0, :cond_morphe_ext_stock
+
+            iget-boolean v0, p0, $OVERLAY_TYPE->morpheIsRainbow:Z
+            if-eqz v0, :cond_morphe_ext_solid
+            iget v0, p0, $OVERLAY_TYPE->morpheLastAppliedColor:I
+            if-eqz v0, :cond_morphe_ext_stock
+            return-void
+
+            :cond_morphe_ext_solid
+            iget v0, p0, $OVERLAY_TYPE->morpheActiveCustomColor:I
+            if-eqz v0, :cond_morphe_ext_stock
+            move p1, v0
+            iget v0, p0, $OVERLAY_TYPE->morpheLastAppliedColor:I
+            if-ne p1, v0, :cond_morphe_ext_stock
+            return-void
+
+            :cond_morphe_ext_stock
+            iput p1, p0, $OVERLAY_TYPE->morpheLastAppliedColor:I
+
+            :cond_morphe_apply_color
+            nop
             """.trimIndent()
         )
 

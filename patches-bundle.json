@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-16T12:30:00",
-  "description": "Gboard enhancement patches suite v2.0.0: Full Gboard 18.8.3 & 18.0.3 compatibility, Morphe 2.x support, Backspace repeat haptics (style/strength/interval), Glide trail customization (Color Wheel + Hex, Opacity, Rainbow speed, fixed taper math, Light/Dark dialogs), and Enter key Tasker event.",
-  "download_url": "https://github.com/ausamnco/gboard-enc-patches/releases/download/v2.0.0/patches-2.0.0.mpp",
+  "created_at": "2026-12-16T17:05:00",
+  "description": "Gboard enhancement patches suite v2.0.1: Fix glide trail custom color reverting to theme blue when Gboard reapplies its theme.",
+  "download_url": "https://github.com/encarnian/gboard-enc-patches/releases/download/v2.0.1/patches-2.0.1.mpp",
   "signature_download_url": "",
-  "version": "2.0.0"
+  "version": "2.0.1"
 }

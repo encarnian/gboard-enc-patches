@@ -1,7 +1,7 @@
 # Gboard Enhancement Patches Suite
 
 <p align="center">
-  <a href="https://morphe.software/add-source?github=ausamnco/gboard-enc-patches"><img alt="Add to Morphe" src="https://img.shields.io/badge/Morphe-Add%20Source-00A8FF?style=for-the-badge"></a>
+  <a href="https://morphe.software/add-source?github=encarnian/gboard-enc-patches"><img alt="Add to Morphe" src="https://img.shields.io/badge/Morphe-Add%20Source-00A8FF?style=for-the-badge"></a>
   <img alt="Gboard" src="https://img.shields.io/badge/Target-Gboard-4285F4?style=for-the-badge">
   <img alt="License" src="https://img.shields.io/badge/License-GPLv3-green?style=for-the-badge">
 </p>
@@ -23,7 +23,7 @@ This repository provides three independent patches that can be selected individu
    - Go to **Settings** ⚙️ -> **Sources**.
    - Tap **Add Source** and enter:
      ```
-     https://github.com/ausamnco/gboard-enc-patches
+     https://github.com/encarnian/gboard-enc-patches
      ```
    - Alternatively, tap the **Add to Morphe** button above from your Android browser.
 
@@ -102,7 +102,7 @@ Customizes Gboard's glide typing gesture trail with full visual control inspired
 
 ```bash
 # Clone the repository
-git clone https://github.com/ausamnco/gboard-enc-patches.git
+git clone https://github.com/encarnian/gboard-enc-patches.git
 cd gboard-enc-patches
 
 # Compile patches and generate release bundle (.mpp)
@@ -110,6 +110,6 @@ cd gboard-enc-patches
 ```
 
 Compiled outputs will be located in `dist/`:
-- `dist/patches-2.0.0.mpp`: Release bundle for Morphe Manager.
+- `dist/patches-2.0.1.mpp`: Release bundle for Morphe Manager.
 - `dist/gboard-backspace-haptics.jar`: Standard JAR format.
 

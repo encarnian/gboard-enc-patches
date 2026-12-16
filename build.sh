@@ -118,10 +118,10 @@ Name: Gboard Custom Patches
 Description: Custom enhancement patches for Gboard (Backspace Continuous Haptics, Glide Typing Trail Customization, Enter Key Tasker Event).
 Version: ${VERSION}
 Timestamp: ${TIMESTAMP}
-Source: https://github.com/ausamnco/gboard-enc-patches
-Author: ausamnco
-Contact: https://github.com/ausamnco/gboard-enc-patches/issues
-Website: https://github.com/ausamnco/gboard-enc-patches
+Source: https://github.com/encarnian/gboard-enc-patches
+Author: encarnian
+Contact: https://github.com/encarnian/gboard-enc-patches/issues
+Website: https://github.com/encarnian/gboard-enc-patches
 License: GPLv3
 Patcher-Version: 2.7.0
 EOF
