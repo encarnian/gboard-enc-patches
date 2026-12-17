@@ -54,12 +54,13 @@ jobs:
       - name: Prepare Release Notes
         run: |
           cat << 'EOF' > release-notes.md
-          ### Encarnian Gboard Patches Suite (`v2.1.1`)
+          ### Encarnian Gboard Patches Suite (`v2.1.2`)
 
-          #### 🛠️ What's Fixed & Improved in `v2.1.1`
-          - **Fixed Straight Edge / Notch Near Rounded Top Corners**: Attached a hardware-clippable `RoundRect` `ViewOutlineProvider` + `setClipToOutline(true)` directly to `.keyboard-base-area.keyboard-outline` so opaque child views (`.keyboard-header-area`, `.keyboard-body-area`, top divider) are clipped cleanly along the exact circular corner arc on every Android/OEM GPU (including ColorOS).
-          - **Higher Corner Radius & Clearance Limits**: Increased **Top corner radius** and **Bottom corner radius** slider range from `0–48 dp` to **`0–80 dp`**, and **Extra top toolbar height** from `0–32 dp` to **`0–48 dp`**.
-          - **Instant Live Corner Radius Updates**: Changing corner radius or toggling rounding now syncs the panel outline and background drawable live on the very next keyboard open (including right inside **Try keyboard**) — no theme switch or force-stop required.
+          #### 🛡️ Stability Fixes in `v2.1.2`
+          - **Read-Only `KeyboardHolder.onMeasure()` (Coalesced `post()` Updates)**: Eliminated all synchronous `setPadding()` (`requestLayout()`), `setOutlineProvider()`, `setClipToOutline()`, and `invalidateOutline()` calls from inside `KeyboardHolder.onMeasure()`, deferring changes via a single coalesced `View.post()` runnable so `ViewRootImpl` / OEM layout passes never hit re-entrant measure/layout crashes.
+          - **Frosted Glass & Theme Drawable Compatibility**: Stopped mutating ancestor `GradientDrawable` instances (`gd.mutate()` / `setCornerRadii()`) and calling `outlineContainer.invalidate()` inside measure so stacked `Frosted Glass` (`ThemeBlurBackground`) and theme backgrounds never clash with panel rounding.
+          - **Hardened Outline & Style-Sheet Hooks**: Wrapped `EncarnianOutlineProvider.getOutline()` and `StylePropertyManager.encarnianApplyRoundedRadii()` in full `try/catch (Throwable)` guards (with explicit `outline.setEmpty()` on zero-sized views and safe fallback on `outline.setPath()`), and stopped appending synthetic `RadiiWrapper` items to style lists that don't carry one.
+          - **Constructor Hook Placement Fix**: Fixed `ModernKeypressHapticsPatch` and `DisableOneHandedEnterPatch` to inject `rememberContext()` strictly after `super.<init>()` rather than after the first `invoke-direct` in constructors.
 
           #### 🧩 Included Patches (All Independently Selectable)
           - **Dedicated "Encarnian Patches" Settings Hub** in Gboard's main settings menu

@@ -54,7 +54,13 @@ val modernKeypressHapticsPatch = bytecodePatch(
         }
         if (ctorWithContext != null) {
             val instrs = ctorWithContext.implementation!!.instructions.toList()
-            val superInitIdx = instrs.indexOfFirst { it.opcode == Opcode.INVOKE_DIRECT }
+            val superType = implClass.superclass ?: "Ljava/lang/Object;"
+            val superInitIdx = instrs.indexOfFirst { ins ->
+                ins.opcode == Opcode.INVOKE_DIRECT &&
+                    ((ins as? ReferenceInstruction)?.reference as? MethodReference)?.let { mr ->
+                        mr.name == "<init>" && (mr.definingClass == superType || mr.definingClass == implClass.type)
+                    } == true
+            }
             val ctxParamPos = ctorWithContext.parameterTypes.indexOfFirst {
                 it.toString() == "Landroid/content/Context;"
             }

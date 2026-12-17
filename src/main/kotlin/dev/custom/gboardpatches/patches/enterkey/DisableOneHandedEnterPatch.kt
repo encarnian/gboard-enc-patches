@@ -8,7 +8,9 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import dev.custom.gboardpatches.patches.shared.EncarnianSettingsHubRegistry
 import dev.custom.gboardpatches.patches.shared.EncarnianSettingsSection
 import dev.custom.gboardpatches.patches.shared.GboardCompatibility
@@ -81,7 +83,13 @@ val disableOneHandedEnterPatch = bytecodePatch(
         }
         if (ctorWithContext != null) {
             val instrs = ctorWithContext.implementation!!.instructions.toList()
-            val superInitIdx = instrs.indexOfFirst { it.opcode == Opcode.INVOKE_DIRECT }
+            val superType = mutableOwner.superclass ?: "Ljava/lang/Object;"
+            val superInitIdx = instrs.indexOfFirst { ins ->
+                ins.opcode == Opcode.INVOKE_DIRECT &&
+                    ((ins as? ReferenceInstruction)?.reference as? MethodReference)?.let { mr ->
+                        mr.name == "<init>" && (mr.definingClass == superType || mr.definingClass == mutableOwner.type)
+                    } == true
+            }
             val ctxParamPos = ctorWithContext.parameterTypes.indexOfFirst {
                 it.toString() == "Landroid/content/Context;"
             }

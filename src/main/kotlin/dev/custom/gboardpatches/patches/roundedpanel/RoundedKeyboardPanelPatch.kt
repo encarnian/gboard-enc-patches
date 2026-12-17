@@ -245,6 +245,9 @@ val roundedKeyboardPanelPatch = bytecodePatch(
             val helperBody = """
                 if-eqz p0, :cond_ret_orig
                 if-eqz p1, :cond_ret_orig
+                array-length v0, p0
+                const/4 v1, 0x4
+                if-ne v0, v1, :cond_ret_orig
 
                 new-instance v0, Ljava/util/ArrayList;
                 invoke-direct {v0, p1}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
@@ -300,18 +303,7 @@ val roundedKeyboardPanelPatch = bytecodePatch(
                 goto :loop_start
 
                 :loop_end
-                if-nez v9, :cond_ret_new
-                add-float v1, v2, v3
-                add-float v1, v1, v4
-                add-float v1, v1, v5
-                const/4 v11, 0x0
-                cmpl-float v1, v1, v11
-                if-lez v1, :cond_ret_new
-                new-instance v10, $wrapperType
-                invoke-direct {v10, v6}, $wrapperType-><init>(${radiiType})V
-                invoke-virtual {v0, v10}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
-
-                :cond_ret_new
+                if-eqz v9, :cond_ret_orig
                 return-object v0
 
                 :cond_ret_orig
@@ -333,6 +325,17 @@ val roundedKeyboardPanelPatch = bytecodePatch(
                     MutableMethodImplementation(14)
                 ).toMutable().apply {
                     addInstructions(0, helperBody)
+                    val impl = implementation!!
+                    val instrCount = impl.instructions.size
+                    // Guard instructions are indices 0..4; body is 5..(instrCount - 2); fallback return-object p1 is (instrCount - 1)
+                    if (instrCount > 6) {
+                        impl.addCatch(
+                            "Ljava/lang/Throwable;",
+                            impl.newLabelForIndex(5),
+                            impl.newLabelForIndex(instrCount - 1),
+                            impl.newLabelForIndex(instrCount - 1)
+                        )
+                    }
                 }
             )
         }
