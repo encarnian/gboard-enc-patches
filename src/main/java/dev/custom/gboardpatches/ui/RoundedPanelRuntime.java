@@ -46,6 +46,7 @@ public final class RoundedPanelRuntime {
     private static final WeakHashMap<View, Integer> ORIG_PADDING_TOP = new WeakHashMap<View, Integer>();
     private static final WeakHashMap<View, Integer> ORIG_LP_HEIGHT = new WeakHashMap<View, Integer>();
     private static final WeakHashMap<View, Boolean> PENDING_APPLY = new WeakHashMap<View, Boolean>();
+    private static final WeakHashMap<View, Float> ORIG_DIVIDER_ALPHA = new WeakHashMap<View, Float>();
 
     private static final Method METHOD_GET_OUTLINE_PROVIDER;
     private static final Method METHOD_SET_OUTLINE_PROVIDER;
@@ -254,6 +255,10 @@ public final class RoundedPanelRuntime {
         }
     }
 
+    public static boolean shouldHideTopDivider() {
+        return cachedEnabled && cachedTopRadiusDp > 0;
+    }
+
     /**
      * Hooked onto KeyboardHolder.onMeasure(II)V right before super.onMeasure.
      *
@@ -320,9 +325,11 @@ public final class RoundedPanelRuntime {
             final int topPx = enabled ? Math.round(dpToPxFloat(ctx, cachedTopRadiusDp)) : 0;
             final int bottomPx = enabled ? Math.round(dpToPxFloat(ctx, cachedBottomRadiusDp)) : 0;
             final boolean shouldClip = enabled && (topPx > 0 || bottomPx > 0);
+            final boolean hideTopDivider = enabled && topPx > 0;
             boolean needsOutline = needsOutlineSync(outlineContainer, shouldClip, topPx, bottomPx);
+            boolean needsDividerOrShadow = needsTopDividerOrShadowSync(outlineContainer, hideTopDivider, shouldClip);
 
-            if (!needsHolderPadding && !needsHeaderPadding && !adjustHeaderHeight && !needsOutline) {
+            if (!needsHolderPadding && !needsHeaderPadding && !adjustHeaderHeight && !needsOutline && !needsDividerOrShadow) {
                 return;
             }
 
@@ -344,6 +351,9 @@ public final class RoundedPanelRuntime {
                         boolean changed = false;
                         try {
                             changed |= applyOutlineSafely(outlineContainer, shouldClip, topPx, bottomPx);
+                        } catch (Throwable ignored) {}
+                        try {
+                            syncTopDividerAndShadow(outlineContainer, hideTopDivider, shouldClip);
                         } catch (Throwable ignored) {}
                         try {
                             if (keyboardHolder.getPaddingTop() != targetHolderTop) {
@@ -449,6 +459,112 @@ public final class RoundedPanelRuntime {
             }
         }
         return null;
+    }
+
+    private static View findTopDividerView(View root) {
+        if (!(root instanceof ViewGroup)) return null;
+        return findTopDividerRecursive((ViewGroup) root, 0);
+    }
+
+    private static View findTopDividerRecursive(ViewGroup group, int depth) {
+        if (depth > 3) return null;
+        int count = group.getChildCount();
+        for (int i = count - 1; i >= 0; i--) {
+            View child = group.getChildAt(i);
+            if (child == null) continue;
+            Object tag = child.getTag();
+            if (tag instanceof String && ((String) tag).contains(".divider.horizontal.top")) {
+                return child;
+            }
+            if (child instanceof ViewGroup) {
+                View found = findTopDividerRecursive((ViewGroup) child, depth + 1);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static boolean needsTopDividerOrShadowSync(View outlineContainer, boolean hideDivider, boolean unclipShadow) {
+        try {
+            View divider = findTopDividerView(outlineContainer);
+            if (divider != null) {
+                if (hideDivider) {
+                    if (divider.getAlpha() != 0.0f) return true;
+                } else {
+                    synchronized (ORIG_DIVIDER_ALPHA) {
+                        if (ORIG_DIVIDER_ALPHA.containsKey(divider)) return true;
+                    }
+                }
+            }
+            if (unclipShadow) {
+                View root = outlineContainer.getRootView();
+                ViewParent p = outlineContainer.getParent();
+                int depth = 0;
+                while (p instanceof ViewGroup && p != root && depth < 5) {
+                    ViewGroup vg = (ViewGroup) p;
+                    if (vg.getClipChildren()) return true;
+                    if (vg.getPaddingTop() > 0 && vg.getClipToPadding()) return true;
+                    p = vg.getParent();
+                    depth++;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    /**
+     * 1. Hides Gboard's stock 1dp flat horizontal top divider (.divider.horizontal.top.for-keyboard-base-area)
+     *    when rounded top corners are active so no lighter flat sliver sits across the top edge.
+     * 2. Disables clipChildren on InputView / inputArea ancestors (up to, excluding, DecorView)
+     *    so the keyboard's native 8dp elevation shadow wraps smoothly above the top edge just like
+     *    it does around the left/right rounded curves — without changing layout or touch bounds.
+     */
+    private static void syncTopDividerAndShadow(View outlineContainer, boolean hideDivider, boolean unclipShadow) {
+        if (outlineContainer == null) return;
+        try {
+            View divider = findTopDividerView(outlineContainer);
+            if (divider != null) {
+                if (hideDivider) {
+                    synchronized (ORIG_DIVIDER_ALPHA) {
+                        if (!ORIG_DIVIDER_ALPHA.containsKey(divider)) {
+                            ORIG_DIVIDER_ALPHA.put(divider, divider.getAlpha());
+                        }
+                    }
+                    if (divider.getAlpha() != 0.0f) {
+                        divider.setAlpha(0.0f);
+                    }
+                } else {
+                    Float orig;
+                    synchronized (ORIG_DIVIDER_ALPHA) {
+                        orig = ORIG_DIVIDER_ALPHA.remove(divider);
+                    }
+                    if (orig != null && !GboardFrostedGlassRuntime.isAnySessionActive()) {
+                        divider.setAlpha(orig);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+
+        if (unclipShadow) {
+            try {
+                View root = outlineContainer.getRootView();
+                ViewParent p = outlineContainer.getParent();
+                int depth = 0;
+                while (p instanceof ViewGroup && p != root && depth < 5) {
+                    ViewGroup vg = (ViewGroup) p;
+                    if (vg.getClipChildren()) {
+                        vg.setClipChildren(false);
+                    }
+                    // Never disable clipToPadding on InputView (which has paddingBottom for nav bar),
+                    // only if an ancestor actually has top padding that would clip the top shadow.
+                    if (vg.getPaddingTop() > 0 && vg.getClipToPadding()) {
+                        vg.setClipToPadding(false);
+                    }
+                    p = vg.getParent();
+                    depth++;
+                }
+            } catch (Throwable ignored) {}
+        }
     }
 
     private static boolean needsOutlineSync(View outlineContainer, boolean shouldClip, int topPx, int bottomPx) {

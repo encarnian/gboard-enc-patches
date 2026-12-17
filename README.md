@@ -87,7 +87,7 @@ cd gboard-enc-patches
 ```
 
 Compiled outputs are written to `dist/`:
-- `dist/patches-2.3.0.mpp`: Release bundle for Morphe Manager.
+- `dist/patches-2.3.1.mpp`: Release bundle for Morphe Manager.
 - `dist/gboard-backspace-haptics.jar`: Standard JAR copy.
 
 ---

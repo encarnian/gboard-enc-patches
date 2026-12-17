@@ -54,9 +54,13 @@ jobs:
       - name: Prepare Release Notes
         run: |
           cat << 'EOF' > release-notes.md
-          ### Encarnian Gboard Patches Suite (`v2.3.0`)
+          ### Encarnian Gboard Patches Suite (`v2.3.1`)
 
-          #### 🧊 Proven Frosted Glass Engine + Seamless Toolbar Height & Custom Colors (`v2.3.0`)
+          #### ✨ Top Edge & Shadow Polish (`v2.3.1`)
+          - **Eliminated Top Lighter Sliver**: Automatically hides Gboard's stock 1dp opaque horizontal top divider (`.divider.horizontal.top.for-keyboard-base-area`) whenever rounded top corners or Frosted Glass are active, removing the bright 3px horizontal line along the top edge.
+          - **Continuous Top Elevation Shadow**: Disables `clipChildren` on `InputView` / `inputArea` ancestors (without changing layout height, padding, or touch regions) so Gboard's native 8dp elevation shadow wraps smoothly across the entire flat top edge just like it does around the rounded side curves.
+
+          #### 🧊 Proven Frosted Glass Engine + Seamless Toolbar Height & Custom Colors (from `v2.3.0`)
           - **Ported `jasonwu1994/Gboard-patches` (`v5.1.0`) Frosted Glass Engine (GPLv3)**:
             - Real-time behind-keyboard `BackgroundBlurDrawable` with collision-free repackaged `HiddenApiBypass`, `CopyImageView` software-canvas crash guard, hide-animation delay, first-frame commit redraw, Xiaomi/HyperOS RenderNode fallback, and **Seamless Navigation Bar** (dynamically hooked across both Gboard `18.8.3` and `18.0.3` with zero hardcoded obfuscated names!).
             - Full controls right inside **Encarnian Patches -> Frosted Glass**: Enable toggle, Blur strength (`1–100`), Custom background transparency (`0–100%`), independent Custom keycap transparency (`0–100%`), Seamless navigation bar toggle, and live **Try keyboard** preview.

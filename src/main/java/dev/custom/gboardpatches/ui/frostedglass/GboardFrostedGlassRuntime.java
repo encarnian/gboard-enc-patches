@@ -72,6 +72,9 @@ public final class GboardFrostedGlassRuntime {
     // A key whose selected state is an accent fill (expression footer tabs): only the other
     // states follow the key opacity, so the selected tab stays as visible as the theme draws it.
     private static final int TARGET_IDLE_FILL = 16;
+    // Gboard's stock 1dp horizontal top divider (.divider.horizontal.top.for-keyboard-base-area)
+    // stays 100% opaque unless hidden, appearing as a lighter top sliver over frosted glass.
+    private static final int TARGET_TOP_DIVIDER = 32;
     private static final String KEYBOARD_HOLDER_CLASS =
             "com.google.android.libraries.inputmethod.widgets.KeyboardHolder";
     // Gboard paints its own strip in InputView from this SDK; below it the strip is the
@@ -275,6 +278,15 @@ public final class GboardFrostedGlassRuntime {
 
     static boolean isUserUnlocked(Context context) {
         return GboardFrostedGlassSettingsRuntime.isUserUnlocked(context);
+    }
+
+    public static boolean isAnySessionActive() {
+        synchronized (STATES) {
+            for (State s : STATES.values()) {
+                if (s != null && s.applied && !s.hiding) return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -957,6 +969,8 @@ public final class GboardFrostedGlassRuntime {
                 state.localShape = shape;
                 state.blurCommitPending = true;
                 state.applied = true;
+                // Unclip InputView / inputArea ancestors so the top 8dp elevation shadow isn't cut off at y=0
+                unclipElevationAncestors(keyboardRoot, decor);
                 // The opacity pass above ran before this background existed.
                 applyMarginTint(keyboardRoot, state);
                 Log.i(TAG, "applied local radius=" + radiusPx + " corners="
@@ -1291,6 +1305,9 @@ public final class GboardFrostedGlassRuntime {
             if ((target.kinds & TARGET_SURFACE) != 0) {
                 applySurfaceOpacity(view, customOpacity, state);
             }
+            if ((target.kinds & TARGET_TOP_DIVIDER) != 0) {
+                hideTopDivider(view, state);
+            }
         }
         // After the loop: the body surface is discovered after the holder in DFS order.
         applyMarginTint(root, state);
@@ -1534,6 +1551,7 @@ public final class GboardFrostedGlassRuntime {
             kinds |= TARGET_ACTION_KEY;
         }
         if (isThemeSurfaceTag(tag)) kinds |= TARGET_SURFACE;
+        if (tag.contains(".divider.horizontal.top")) kinds |= TARGET_TOP_DIVIDER;
         return kinds;
     }
 
@@ -1752,8 +1770,55 @@ public final class GboardFrostedGlassRuntime {
                 || tag.startsWith(".navbar.for-expression-footer.");
     }
 
+    private static void hideTopDivider(View view, State state) {
+        if (view == null) return;
+        try {
+            if (!state.originalDividerAlphas.containsKey(view)) {
+                state.originalDividerAlphas.put(view, view.getAlpha());
+            }
+            if (view.getAlpha() != 0.0f) {
+                view.setAlpha(0.0f);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static void restoreTopDividers(State state) {
+        if (state.originalDividerAlphas.isEmpty()) return;
+        boolean keepHidden = false;
+        try {
+            keepHidden = dev.custom.gboardpatches.ui.RoundedPanelRuntime.shouldHideTopDivider();
+        } catch (Throwable ignored) {}
+        if (!keepHidden) {
+            for (Map.Entry<View, Float> entry : state.originalDividerAlphas.entrySet()) {
+                try {
+                    entry.getKey().setAlpha(entry.getValue());
+                } catch (Throwable ignored) {}
+            }
+        }
+        state.originalDividerAlphas.clear();
+    }
+
+    private static void unclipElevationAncestors(View keyboardRoot, View decor) {
+        if (keyboardRoot == null) return;
+        try {
+            android.view.ViewParent p = keyboardRoot.getParent();
+            int depth = 0;
+            while (p instanceof ViewGroup vg && p != decor && depth < 5) {
+                if (vg.getClipChildren()) {
+                    vg.setClipChildren(false);
+                }
+                if (vg.getPaddingTop() > 0 && vg.getClipToPadding()) {
+                    vg.setClipToPadding(false);
+                }
+                p = vg.getParent();
+                depth++;
+            }
+        } catch (Throwable ignored) {}
+    }
+
     private static void restoreLocalBackground(State state) {
         restoreKeyOpacity(state);
+        restoreTopDividers(state);
         state.margin = null;
         state.navigation.clear();
         state.navigationJoined = false;
@@ -2123,6 +2188,7 @@ public final class GboardFrostedGlassRuntime {
         View observedDecor;
         final Map<Drawable, SurfaceAlpha> originalSurfaceAlphas = new IdentityHashMap<>();
         final Map<Drawable, SurfaceAlpha> originalKeyAlphas = new IdentityHashMap<>();
+        final Map<View, Float> originalDividerAlphas = new IdentityHashMap<>();
         WeakReference<View> holder;
         MarginTint margin;
         final Rect holderRect = new Rect();
