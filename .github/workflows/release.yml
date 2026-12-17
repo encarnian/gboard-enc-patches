@@ -54,22 +54,33 @@ jobs:
       - name: Prepare Release Notes
         run: |
           cat << 'EOF' > release-notes.md
-          ### Encarnian Gboard Patches Suite (`v2.1.2`)
+          ### Encarnian Gboard Patches Suite (`v2.2.0`)
 
-          #### 🛡️ Stability Fixes in `v2.1.2`
-          - **Read-Only `KeyboardHolder.onMeasure()` (Coalesced `post()` Updates)**: Eliminated all synchronous `setPadding()` (`requestLayout()`), `setOutlineProvider()`, `setClipToOutline()`, and `invalidateOutline()` calls from inside `KeyboardHolder.onMeasure()`, deferring changes via a single coalesced `View.post()` runnable so `ViewRootImpl` / OEM layout passes never hit re-entrant measure/layout crashes.
-          - **Frosted Glass & Theme Drawable Compatibility**: Stopped mutating ancestor `GradientDrawable` instances (`gd.mutate()` / `setCornerRadii()`) and calling `outlineContainer.invalidate()` inside measure so stacked `Frosted Glass` (`ThemeBlurBackground`) and theme backgrounds never clash with panel rounding.
-          - **Hardened Outline & Style-Sheet Hooks**: Wrapped `EncarnianOutlineProvider.getOutline()` and `StylePropertyManager.encarnianApplyRoundedRadii()` in full `try/catch (Throwable)` guards (with explicit `outline.setEmpty()` on zero-sized views and safe fallback on `outline.setPath()`), and stopped appending synthetic `RadiiWrapper` items to style lists that don't carry one.
-          - **Constructor Hook Placement Fix**: Fixed `ModernKeypressHapticsPatch` and `DisableOneHandedEnterPatch` to inject `rememberContext()` strictly after `super.<init>()` rather than after the first `invoke-direct` in constructors.
+          #### ✨ What's New in `v2.2.0`
+          - **New Patch: Frosted & Liquid Glass**:
+            - Live behind-keyboard Gaussian blur on Android 12–16 & ColorOS (`BackgroundBlurDrawable` with automatic `Window.setBackgroundBlurRadius` fallback and draw-failure safety).
+            - **Liquid Glass** optical mode: curved directional specular rim highlight along your exact rounded panel contour, top meniscus refraction glow, upper glass depth sheen, and toggleable **Liquid Glass keycaps** (subtle glossy specular rim + sheen on individual keys).
+            - **Classic Frosted** mode for clean, borderless behind-keyboard blur.
+            - Unified panel opacity (`0–100%`), keycap opacity (`0–100%`), blur strength (`0–100%`), sheen & rim intensity (`0–100%`), and optional **Glass tint color** (HSV Color Wheel + Hex).
+            - *(Behind-window IME blur architecture inspired by [jasonwu1994/Gboard-patches](https://github.com/jasonwu1994/Gboard-patches), GPLv3.)*
+          - **New Patch: Custom Keyboard Colors**:
+            - Full HSV Color Wheel + Hex `#RRGGBB` customization (with one-tap "Reset to Theme" per slot) for **Keyboard background**, **Toolbar / header**, **Letter keys**, **Modifier & function keys**, **Spacebar**, **Enter / action key**, **Key text & icons**, and **Enter / action icon**.
+            - Hooks Gboard's native `StylePropertyManager` `ColorStateList` appliers + live cached-view sync so your custom palette stacks cleanly underneath Frosted & Liquid Glass (and previews immediately in **Try keyboard**).
+          - **Fixed Top Toolbar Transparency Seam**:
+            - Moved top toolbar clearance padding directly onto the topmost visible `.keyboard-header-area` view inside `KeyboardHolder` (expanding fixed header heights automatically if needed) so `.keyboard-header-area` extends flush to `y=0` under the rounded top curve — eliminating the horizontal two-tone seam with both our Frosted & Liquid Glass and Jason's Frosted Glass.
 
           #### 🧩 Included Patches (All Independently Selectable)
           - **Dedicated "Encarnian Patches" Settings Hub** in Gboard's main settings menu
+          - **Frosted & Liquid Glass** (live blur + Liquid Glass specular rim, meniscus glow, glossy keycaps)
+          - **Custom Keyboard Colors** (8 customizable Color Wheel + Hex slots)
+          - **Rounded Keyboard Panel + Toolbar Clearance** (`0–80 dp` corners + seamless header clearance)
           - **Modern Keypress Haptics** (live-toggleable `PRIMITIVE_CLICK`, conflict-free)
           - **Backspace Repeat Haptic Feedback** (all styles working at any Gboard slider value)
           - **Glide Trail Customization** (Color Wheel + Hex, Rainbow RGB, Opacity, Fade, Width, Length)
-          - **Rounded Keyboard Panel + Toolbar Clearance** (`0–80 dp` corners + auto/manual clearance)
           - **Disable One-Handed Mode on Long-Press Enter**
           - **Enter Key Tasker Event**
+
+          > **Stacking tip with `jasonwu1994/Gboard-patches`**: Untick Jason's *Rounded Keyboard Panel* and *Frosted Glass* when using ours; all other patches (*Package Rename*, *Second Toolbar Row*, *Keypress Vibration Intensity Control*, etc.) stack cleanly!
 
           #### 📱 Add to Morphe App
           1. Open the **Morphe** app on your Android device.

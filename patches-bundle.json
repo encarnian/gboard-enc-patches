@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T15:45:00",
-  "description": "Encarnian Gboard Patches v2.1.2: Stability overhaul for Rounded Keyboard Panel (read-only KeyboardHolder.onMeasure with coalesced post() layout/outline updates, Frosted Glass compatibility, full try/catch hardening on getOutline & radii application, and constructor super.<init>() hook fix).",
-  "download_url": "https://github.com/encarnian/gboard-enc-patches/releases/download/v2.1.2/patches-2.1.2.mpp",
+  "created_at": "2026-12-17T17:15:00",
+  "description": "Encarnian Gboard Patches v2.2.0: Seamless toolbar clearance fix for Frosted Glass, new Frosted & Liquid Glass patch (live behind-keyboard blur + curved specular rim, top meniscus refraction glow, glass sheen, and Liquid Glass keycaps), and new Custom Keyboard Colors patch (HSV Color Wheel + Hex for background, toolbar, keys, spacebar, Enter key, and labels).",
+  "download_url": "https://github.com/encarnian/gboard-enc-patches/releases/download/v2.2.0/patches-2.2.0.mpp",
   "signature_download_url": "",
-  "version": "2.1.2"
+  "version": "2.2.0"
 }

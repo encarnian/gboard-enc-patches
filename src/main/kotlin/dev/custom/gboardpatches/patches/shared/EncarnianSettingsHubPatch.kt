@@ -25,11 +25,34 @@ const val PREF_KEY_ROUNDED_EXTRA_TOP_DP = "pref_key_enc_rounded_extra_top_dp"
 const val PREF_KEY_DISABLE_ONE_HANDED_ENTER = "pref_key_enc_disable_one_handed_enter"
 const val PREF_KEY_TRY_KEYBOARD = "pref_key_enc_try_keyboard"
 
+// Frosted & Liquid Glass preference keys
+const val PREF_KEY_GLASS_ENABLED = "pref_key_enc_glass_enabled"
+const val PREF_KEY_GLASS_STYLE = "pref_key_enc_glass_style"
+const val PREF_KEY_GLASS_BLUR_STRENGTH = "pref_key_enc_glass_blur_strength"
+const val PREF_KEY_GLASS_BG_OPACITY = "pref_key_enc_glass_bg_opacity"
+const val PREF_KEY_GLASS_KEY_OPACITY = "pref_key_enc_glass_key_opacity"
+const val PREF_KEY_GLASS_SHEEN = "pref_key_enc_glass_sheen"
+const val PREF_KEY_GLASS_KEYCAPS = "pref_key_enc_glass_keycaps"
+const val PREF_KEY_GLASS_TINT_COLOR = "pref_key_enc_glass_tint_color"
+
+// Custom Keyboard Colors preference keys
+const val PREF_KEY_COLORS_ENABLED = "pref_key_enc_colors_enabled"
+const val PREF_KEY_COLOR_BG = "pref_key_enc_color_bg"
+const val PREF_KEY_COLOR_HEADER = "pref_key_enc_color_header"
+const val PREF_KEY_COLOR_KEY = "pref_key_enc_color_key"
+const val PREF_KEY_COLOR_MODIFIER = "pref_key_enc_color_modifier"
+const val PREF_KEY_COLOR_SPACEBAR = "pref_key_enc_color_spacebar"
+const val PREF_KEY_COLOR_ACTION = "pref_key_enc_color_action"
+const val PREF_KEY_COLOR_TEXT = "pref_key_enc_color_text"
+const val PREF_KEY_COLOR_ACTION_TEXT = "pref_key_enc_color_action_text"
+
 internal enum class EncarnianSettingsSection {
     MODERN_HAPTICS,
     BACKSPACE_HAPTICS,
     GLIDE_TRAIL,
     ROUNDED_PANEL,
+    FROSTED_GLASS,
+    CUSTOM_COLORS,
     DISABLE_ONE_HANDED_ENTER,
     ENTER_TASKER_EVENT
 }
@@ -184,6 +207,69 @@ private fun ResourcePatchContext.writeHubSettingsXml(enabled: Set<EncarnianSetti
         )
         sb.appendLine(
             """        <Preference android:persistent="false" android:title="Extra top toolbar height" android:summary="+0 dp extra (Auto clearance only — Tap to adjust)" android:key="$PREF_KEY_ROUNDED_EXTRA_TOP_DP" />"""
+        )
+        sb.appendLine("""    </androidx.preference.PreferenceCategory>""")
+    }
+
+    // --- Category 3b: Frosted & Liquid Glass ---
+    if (EncarnianSettingsSection.FROSTED_GLASS in enabled) {
+        sb.appendLine("""    <androidx.preference.PreferenceCategory android:title="Frosted &amp; Liquid Glass">""")
+        sb.appendLine(
+            """        <SwitchPreferenceCompat android:persistent="true" android:title="Enable Frosted / Liquid Glass" android:summary="Live behind-keyboard blur with seamless panel &amp; key transparency (Android 12+ / ColorOS)" android:key="$PREF_KEY_GLASS_ENABLED" android:defaultValue="true" />"""
+        )
+        sb.appendLine(
+            """        <Preference android:persistent="false" android:title="Glass style" android:summary="Liquid Glass (Blur + specular rim &amp; refraction sheen)" android:key="$PREF_KEY_GLASS_STYLE" android:dependency="$PREF_KEY_GLASS_ENABLED" />"""
+        )
+        sb.appendLine(
+            """        <Preference android:persistent="false" android:title="Backdrop blur strength" android:summary="Blur strength: 50% (Tap to adjust)" android:key="$PREF_KEY_GLASS_BLUR_STRENGTH" android:dependency="$PREF_KEY_GLASS_ENABLED" />"""
+        )
+        sb.appendLine(
+            """        <Preference android:persistent="false" android:title="Keyboard background opacity" android:summary="Background opacity: 45% (Tap to adjust)" android:key="$PREF_KEY_GLASS_BG_OPACITY" android:dependency="$PREF_KEY_GLASS_ENABLED" />"""
+        )
+        sb.appendLine(
+            """        <Preference android:persistent="false" android:title="Keycap opacity" android:summary="Keycap opacity: 60% (Tap to adjust)" android:key="$PREF_KEY_GLASS_KEY_OPACITY" android:dependency="$PREF_KEY_GLASS_ENABLED" />"""
+        )
+        sb.appendLine(
+            """        <Preference android:persistent="false" android:title="Liquid glass sheen &amp; rim" android:summary="Sheen &amp; rim intensity: 65% (Tap to adjust)" android:key="$PREF_KEY_GLASS_SHEEN" android:dependency="$PREF_KEY_GLASS_ENABLED" />"""
+        )
+        sb.appendLine(
+            """        <SwitchPreferenceCompat android:persistent="true" android:title="Liquid glass keycaps" android:summary="Add curved specular glass rim &amp; soft top sheen to individual keys in Liquid Glass mode" android:key="$PREF_KEY_GLASS_KEYCAPS" android:defaultValue="true" android:dependency="$PREF_KEY_GLASS_ENABLED" />"""
+        )
+        sb.appendLine(
+            """        <Preference android:persistent="false" android:title="Glass tint color" android:summary="Auto — Uses keyboard theme / custom background color" android:key="$PREF_KEY_GLASS_TINT_COLOR" android:dependency="$PREF_KEY_GLASS_ENABLED" />"""
+        )
+        sb.appendLine("""    </androidx.preference.PreferenceCategory>""")
+    }
+
+    // --- Category 3c: Custom Keyboard Colors ---
+    if (EncarnianSettingsSection.CUSTOM_COLORS in enabled) {
+        sb.appendLine("""    <androidx.preference.PreferenceCategory android:title="Custom Keyboard Colors">""")
+        sb.appendLine(
+            """        <SwitchPreferenceCompat android:persistent="true" android:title="Enable custom keyboard colors" android:summary="Override background, key, and label colors (auto-enables when you pick a color; stacks cleanly with Frosted / Liquid Glass)" android:key="$PREF_KEY_COLORS_ENABLED" android:defaultValue="false" />"""
+        )
+        sb.appendLine(
+            """        <Preference android:persistent="false" android:title="Keyboard background color" android:summary="Using Gboard theme color (Tap to pick)" android:key="$PREF_KEY_COLOR_BG" />"""
+        )
+        sb.appendLine(
+            """        <Preference android:persistent="false" android:title="Toolbar / header color" android:summary="Auto — Matches keyboard background color" android:key="$PREF_KEY_COLOR_HEADER" />"""
+        )
+        sb.appendLine(
+            """        <Preference android:persistent="false" android:title="Letter key color" android:summary="Using Gboard theme color (Tap to pick)" android:key="$PREF_KEY_COLOR_KEY" />"""
+        )
+        sb.appendLine(
+            """        <Preference android:persistent="false" android:title="Modifier &amp; function key color" android:summary="Theme default (or matches Letter key color)" android:key="$PREF_KEY_COLOR_MODIFIER" />"""
+        )
+        sb.appendLine(
+            """        <Preference android:persistent="false" android:title="Spacebar color" android:summary="Theme default (or matches Letter key color)" android:key="$PREF_KEY_COLOR_SPACEBAR" />"""
+        )
+        sb.appendLine(
+            """        <Preference android:persistent="false" android:title="Enter / action key color" android:summary="Using Gboard theme color (Tap to pick)" android:key="$PREF_KEY_COLOR_ACTION" />"""
+        )
+        sb.appendLine(
+            """        <Preference android:persistent="false" android:title="Key text &amp; icon color" android:summary="Using Gboard theme color (Tap to pick)" android:key="$PREF_KEY_COLOR_TEXT" />"""
+        )
+        sb.appendLine(
+            """        <Preference android:persistent="false" android:title="Enter / action icon color" android:summary="Theme default (or matches Key text color)" android:key="$PREF_KEY_COLOR_ACTION_TEXT" />"""
         )
         sb.appendLine("""    </androidx.preference.PreferenceCategory>""")
     }

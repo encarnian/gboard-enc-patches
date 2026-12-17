@@ -127,7 +127,7 @@ TIMESTAMP="$(date +%s000)"
 cat << EOF > "${MANIFEST_FILE}"
 Manifest-Version: 1.0
 Name: Encarnian Gboard Patches
-Description: Custom enhancement patches for Gboard (Modern Keypress Haptics, Backspace Continuous Haptics, Glide Trail Customization, Rounded Keyboard Panel + Top Toolbar Clearance, Disable One-Handed Enter, Enter Key Tasker Event) with dedicated Encarnian Patches settings hub.
+Description: Custom enhancement patches for Gboard (Frosted & Liquid Glass, Custom Keyboard Colors, Rounded Keyboard Panel + Top Toolbar Clearance, Modern Keypress Haptics, Backspace Continuous Haptics, Glide Trail Customization, Disable One-Handed Enter, Enter Key Tasker Event) with dedicated Encarnian Patches settings hub.
 Version: ${VERSION}
 Timestamp: ${TIMESTAMP}
 Source: https://github.com/encarnian/gboard-enc-patches

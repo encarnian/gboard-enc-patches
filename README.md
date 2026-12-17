@@ -12,12 +12,14 @@ All selected patches are consolidated cleanly inside a native **Encarnian Patche
 
 ### Included Patches (Independently Selectable)
 
-1. **Modern Keypress Haptics**: Enables crisp Android `VibrationEffect` primitives (`PRIMITIVE_CLICK`) on supported API 30+ devices with a live toggle, hooked conflict-free so it stacks cleanly alongside other vibration intensity patches.
-2. **Backspace Repeat Haptic Feedback**: Continuous native tactile feedback pulses while holding down backspace during repeated deletion, with working styles at any Gboard vibration slider level, custom strength (`1–100`), repeat interval throttle, and smart empty-text suppression.
-3. **Glide Trail Customization**: Samsung Keyboard / Keys Cafe style glide typing trail customization — HSV Color Wheel + Hex input, dynamic Rainbow RGB with cycle speed, opacity, fade duration, thickness, and smooth tapered length (resilient against Gboard theme resets).
-4. **Rounded Keyboard Panel + Toolbar Clearance**: Customizable top/bottom rounded keyboard corners (`0–80 dp`) with true hardware child clipping, instant live updates, and automatic top toolbar clearance + manual extra toolbar height (`0–48 dp`) so curved top corners sit cleanly above toolbar icons instead of curving behind or stepping around them.
-5. **Disable One-Handed Mode on Long-Press Enter**: Prevents long-pressing the Enter key from switching into one-handed mode while keeping toolbar and settings one-handed mode intact.
-6. **Enter Key Tasker Event**: Broadcasts an Android Intent event (`dev.custom.gboard.ENTER_PRESSED`) to Tasker whenever the Enter or bottom-right IME Action key is pressed.
+1. **Frosted & Liquid Glass**: Live behind-keyboard Gaussian blur on Android 12+ (including ColorOS) with both **Liquid Glass** (curved specular rim highlight, top meniscus refraction glow, glass sheen, and optional glossy Liquid Glass keycaps) and **Classic Frosted** styles, plus seamless panel opacity, keycap opacity, and glass tint color controls.
+2. **Custom Keyboard Colors**: Full HSV Color Wheel + Hex `#RRGGBB` customization for keyboard background, toolbar/header, letter keys, modifier keys, spacebar, Enter/action key, and key labels/icons — injected natively into Gboard's style engine so live blur and opacity stack cleanly on top.
+3. **Rounded Keyboard Panel + Toolbar Clearance**: Customizable top/bottom rounded keyboard corners (`0–80 dp`) with true hardware child clipping and seamless `.keyboard-header-area` top toolbar clearance (`0–48 dp` extra + auto scaling) so curved top corners sit cleanly above toolbar icons with zero transparency seam.
+4. **Modern Keypress Haptics**: Enables crisp Android `VibrationEffect` primitives (`PRIMITIVE_CLICK`) on supported API 30+ devices with a live toggle, hooked conflict-free so it stacks cleanly alongside other vibration intensity patches.
+5. **Backspace Repeat Haptic Feedback**: Continuous native tactile feedback pulses while holding down backspace during repeated deletion, with working styles at any Gboard vibration slider level, custom strength (`1–100`), repeat interval throttle, and smart empty-text suppression.
+6. **Glide Trail Customization**: Samsung Keyboard / Keys Cafe style glide typing trail customization — HSV Color Wheel + Hex input, dynamic Rainbow RGB with cycle speed, opacity, fade duration, thickness, and smooth tapered length (resilient against Gboard theme resets).
+7. **Disable One-Handed Mode on Long-Press Enter**: Prevents long-pressing the Enter key from switching into one-handed mode while keeping toolbar and settings one-handed mode intact.
+8. **Enter Key Tasker Event**: Broadcasts an Android Intent event (`dev.custom.gboard.ENTER_PRESSED`) to Tasker whenever the Enter or bottom-right IME Action key is pressed.
 
 ---
 
@@ -35,7 +37,7 @@ All selected patches are consolidated cleanly inside a native **Encarnian Patche
 2. **Patch Gboard**:
    - In Morphe, navigate to the **Patcher** tab and select **Gboard** (`18.8.3` or `18.0.3`).
    - Select any combination of patches and tap **Patch**.
-   - *(Tip: If stacking with `jasonwu1994/Gboard-patches`, untick his "Rounded Keyboard Panel" when using our "Rounded Keyboard Panel + Toolbar Clearance" patch so rounding and toolbar clearance stay in sync. All other patches — including `Package Rename` and `Keypress Vibration Intensity Control` — stack cleanly!)*
+   - *(Tip: If stacking with `jasonwu1994/Gboard-patches`, untick his "Rounded Keyboard Panel" and "Frosted Glass" when using our "Rounded Keyboard Panel + Toolbar Clearance" and "Frosted & Liquid Glass" patches. All other patches — including `Package Rename`, `Keypress Vibration Intensity Control`, and `Second Toolbar Row` — stack cleanly!)*
 
 3. **Configure in Gboard**:
    - Open Gboard Settings -> **Encarnian Patches**.
@@ -88,5 +90,10 @@ cd gboard-enc-patches
 ```
 
 Compiled outputs are written to `dist/`:
-- `dist/patches-2.1.2.mpp`: Release bundle for Morphe Manager.
+- `dist/patches-2.2.0.mpp`: Release bundle for Morphe Manager.
 - `dist/gboard-backspace-haptics.jar`: Standard JAR copy.
+
+---
+
+## Credits & License
+Licensed under **GPLv3**. Behind-window Android `BackgroundBlurDrawable` IME blur architecture inspired by [jasonwu1994/Gboard-patches](https://github.com/jasonwu1994/Gboard-patches) (GPLv3).

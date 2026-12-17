@@ -1,9 +1,24 @@
 {
-  "version": "2.1.2",
+  "version": "2.2.0",
   "patches": [
     {
       "name": "Backspace Repeat Haptic Feedback",
       "description": "Triggers continuous tactile feedback pulses when the backspace key is held down during repeated deletion (with style, strength, interval controls, and smart empty-text suppression).",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a",
+          "18.8.3",
+          "18.0.3.954559732-release-arm64-v8a",
+          "18.0.3"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Custom Keyboard Colors",
+      "description": "Customize keyboard background, toolbar, letter keys, modifier keys, spacebar, Enter key, and label/icon colors with an HSV Color Wheel + Hex picker (stacks cleanly with Frosted & Liquid Glass).",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -34,6 +49,21 @@
     {
       "name": "Enter Key Tasker Event",
       "description": "Broadcasts an Intent event to Tasker whenever the Enter or IME action key is pressed on Gboard.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a",
+          "18.8.3",
+          "18.0.3.954559732-release-arm64-v8a",
+          "18.0.3"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Frosted & Liquid Glass",
+      "description": "Adds live behind-keyboard blur with Liquid Glass (curved specular rim, refraction meniscus, glossy keycaps) and Classic Frosted styles, plus seamless panel & keycap opacity controls.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {

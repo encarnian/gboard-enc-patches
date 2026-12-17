@@ -129,6 +129,46 @@ public class GlideTrailSliderDialog {
             presets = new int[] { 0, 4, 8, 12, 16, 24, 36, 48 };
             presetLabels = new String[] { "+0dp (Auto)", "+4dp", "+8dp", "+12dp", "+16dp", "+24dp", "+36dp", "+48dp" };
             showTrailPreview = false;
+        } else if (GlideTrailPreferences.PREF_GLASS_BLUR_STRENGTH.equals(key)) {
+            title = "Backdrop Blur Strength";
+            subtitle = "Live Gaussian blur radius behind the keyboard (Android 12+ / ColorOS cross-window blur)";
+            unit = "%";
+            min = 0;
+            max = 100;
+            defVal = 50;
+            presets = new int[] { 0, 20, 35, 50, 70, 85, 100 };
+            presetLabels = new String[] { "0% (Off)", "20% (Clear)", "35% (Light)", "50% (Default)", "70% (Frosted)", "85% (Deep)", "100% (Max)" };
+            showTrailPreview = false;
+        } else if (GlideTrailPreferences.PREF_GLASS_BG_OPACITY.equals(key)) {
+            title = "Keyboard Background Opacity";
+            subtitle = "Transparency of the unified keyboard glass panel (lower = more see-through glass)";
+            unit = "%";
+            min = 0;
+            max = 100;
+            defVal = 45;
+            presets = new int[] { 0, 15, 30, 45, 60, 75, 90, 100 };
+            presetLabels = new String[] { "0% (Pure Glass)", "15% (Crystal)", "30% (Airy)", "45% (Default)", "60%", "75% (Tinted)", "90%", "100% (Solid)" };
+            showTrailPreview = false;
+        } else if (GlideTrailPreferences.PREF_GLASS_KEY_OPACITY.equals(key)) {
+            title = "Keycap Opacity";
+            subtitle = "Transparency of individual keycaps while keeping letters & icons crisp at 100%";
+            unit = "%";
+            min = 0;
+            max = 100;
+            defVal = 60;
+            presets = new int[] { 0, 20, 40, 60, 75, 90, 100 };
+            presetLabels = new String[] { "0% (Borderless)", "20% (Ultra Glass)", "40% (Airy)", "60% (Default)", "75%", "90%", "100% (Solid)" };
+            showTrailPreview = false;
+        } else if (GlideTrailPreferences.PREF_GLASS_SHEEN.equals(key)) {
+            title = "Liquid Glass Sheen & Rim";
+            subtitle = "Intensity of the curved specular rim highlight, top refraction meniscus glow, and glossy keycap borders";
+            unit = "%";
+            min = 0;
+            max = 100;
+            defVal = 65;
+            presets = new int[] { 0, 25, 45, 65, 85, 100 };
+            presetLabels = new String[] { "0% (Off)", "25% (Subtle)", "45% (Balanced)", "65% (Default)", "85% (Glossy)", "100% (Crystal)" };
+            showTrailPreview = false;
         } else {
             return;
         }
