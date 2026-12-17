@@ -98,6 +98,42 @@ val backspaceRepeatHapticsPatch = bytecodePatch(
                 "goto :cond_fallback"
             }
 
+            val style1Smali = if (playerBindings != null && playerBindings.performDirectHapticMethod != null) {
+                """
+                # Style 1: Light crisp tick (TEXT_HANDLE_MOVE = 9 via direct gated helper; works at any slider setting)
+                const/16 v5, 0x9
+                invoke-interface {v1, v0, v5}, ${playerBindings.playerInterface}->${playerBindings.performDirectHapticMethod}(Landroid/view/View;I)V
+                return-void
+                """.trimIndent()
+            } else if (playerBindings != null) {
+                """
+                # Style 1 fallback: performHapticTextHandleEffect -> arg 3
+                const/4 v5, 0x3
+                invoke-interface {v1, v0, v5}, ${playerBindings.playerInterface}->${playerBindings.playHapticMethod}(Landroid/view/View;I)V
+                return-void
+                """.trimIndent()
+            } else {
+                "goto :cond_fallback"
+            }
+
+            val style2Smali = if (playerBindings != null && playerBindings.performDirectHapticMethod != null) {
+                """
+                # Style 2: Subtle release (KEYBOARD_RELEASE = 7 via direct gated helper; bypasses Gboard's slider-default veto)
+                const/4 v5, 0x7
+                invoke-interface {v1, v0, v5}, ${playerBindings.playerInterface}->${playerBindings.performDirectHapticMethod}(Landroid/view/View;I)V
+                return-void
+                """.trimIndent()
+            } else if (playerBindings != null) {
+                """
+                # Style 2 fallback: performKeyReleaseEffect -> arg 1
+                const/4 v5, 0x1
+                invoke-interface {v1, v0, v5}, ${playerBindings.playerInterface}->${playerBindings.playHapticMethod}(Landroid/view/View;I)V
+                return-void
+                """.trimIndent()
+            } else {
+                "goto :cond_fallback"
+            }
+
             val hapticDispatchSmali = if (playerBindings != null) {
                 """
                 invoke-static {}, ${playerBindings.getterClass}->${playerBindings.getterMethod}()${playerBindings.playerInterface}
@@ -106,22 +142,18 @@ val backspaceRepeatHapticsPatch = bytecodePatch(
 
                 iget v4, p0, ${ownerClass.type}->morpheHapticStyle:I
 
-                # Style 1: Light crisp tick (performHapticTextHandleEffect -> arg 2)
+                # Style 1: Light crisp tick
                 const/4 v5, 0x1
                 if-ne v4, v5, :cond_try_style_2
-                const/4 v5, 0x2
-                invoke-interface {v1, v0, v5}, ${playerBindings.playerInterface}->${playerBindings.playHapticMethod}(Landroid/view/View;I)V
-                return-void
+                $style1Smali
 
-                # Style 2: Subtle release (performKeyReleaseEffect -> arg 1)
+                # Style 2: Subtle release
                 :cond_try_style_2
                 const/4 v5, 0x2
                 if-ne v4, v5, :cond_try_style_3
-                const/4 v5, 0x1
-                invoke-interface {v1, v0, v5}, ${playerBindings.playerInterface}->${playerBindings.playHapticMethod}(Landroid/view/View;I)V
-                return-void
+                $style2Smali
 
-                # Style 3: Custom strength (ms)
+                # Style 3: Custom strength (% intensity / ms)
                 :cond_try_style_3
                 const/4 v5, 0x3
                 if-ne v4, v5, :cond_style_default
@@ -187,7 +219,7 @@ val backspaceRepeatHapticsPatch = bytecodePatch(
                 iput v4, p0, ${ownerClass.type}->morpheHapticStyle:I
 
                 const-string v4, "$PREF_KEY_BACKSPACE_REPEAT_HAPTIC_STRENGTH_MS"
-                const/16 v5, 0xf # 15ms default
+                const/16 v5, 0x23 # 35 (% intensity / ms) default
                 invoke-static {v1, v4, v5}, $UI_BRIDGE_CLASS->getPrefInt(Landroid/content/Context;Ljava/lang/String;I)I
                 move-result v4
                 iput v4, p0, ${ownerClass.type}->morpheHapticStrengthMs:I

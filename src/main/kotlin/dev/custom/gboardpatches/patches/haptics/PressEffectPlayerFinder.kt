@@ -30,6 +30,7 @@ data class PressEffectPlayerBindings(
     val getterMethod: String,
     val playerInterface: String,
     val playHapticMethod: String,
+    val performDirectHapticMethod: String?,
     val isHapticEnabledMethod: String?,
     val vibrateDurationMethod: String?
 )
@@ -172,6 +173,37 @@ object PressEffectPlayerFinder {
             }
         }
 
+        // 3b. Discover performDirectHapticMethod (e(View, int)V): gated by vibrate toggle WITHOUT
+        //     Gboard's slider-must-be-default veto, calls View.performHapticFeedback(I)Z directly.
+        val performDirectHapticMethod = implClass.methods.firstOrNull { m ->
+            m.name != playHapticMethodName &&
+                m.returnType == "V" &&
+                m.parameterTypes.size == 2 &&
+                m.parameterTypes[0].toString() == "Landroid/view/View;" &&
+                m.parameterTypes[1].toString() == "I" &&
+                playerInterfaceDef.methods.any { ifaceM ->
+                    ifaceM.name == m.name &&
+                        ifaceM.returnType == "V" &&
+                        ifaceM.parameterTypes.size == 2 &&
+                        ifaceM.parameterTypes[0].toString() == "Landroid/view/View;" &&
+                        ifaceM.parameterTypes[1].toString() == "I"
+                } &&
+                m.implementation?.instructions?.let { instrs ->
+                    val callsPerformHaptic = instrs.any { ins ->
+                        ins.opcode == Opcode.INVOKE_VIRTUAL &&
+                            ((ins as? ReferenceInstruction)?.reference as? MethodReference)?.let { mr ->
+                                mr.definingClass == "Landroid/view/View;" &&
+                                    mr.name == "performHapticFeedback"
+                            } == true
+                    }
+                    val hasTraceString = instrs.any { ins ->
+                        ((ins as? ReferenceInstruction)?.reference as? StringReference)?.string
+                            ?.startsWith("PressEffectPlayerImpl.") == true
+                    }
+                    callsPerformHaptic && !hasTraceString
+                } == true
+        }?.name
+
         // 4. Find static getter ()playerInterfaceType (first scan PointerTracker, then all classes)
         val getter = findStaticGetterInClass(ownerClass, playerInterfaceType)
             ?: findStaticGetterGlobal(context, playerInterfaceType)
@@ -182,6 +214,7 @@ object PressEffectPlayerFinder {
             getterMethod = getter.second,
             playerInterface = playerInterfaceType,
             playHapticMethod = playHapticMethodName,
+            performDirectHapticMethod = performDirectHapticMethod,
             isHapticEnabledMethod = isHapticEnabledMethod,
             vibrateDurationMethod = vibrateDurationMethod
         )
@@ -251,6 +284,7 @@ object PressEffectPlayerFinder {
                                         getterMethod = prevRef.name,
                                         playerInterface = playerInterface,
                                         playHapticMethod = playMethod,
+                                        performDirectHapticMethod = null,
                                         isHapticEnabledMethod = null,
                                         vibrateDurationMethod = null
                                     )

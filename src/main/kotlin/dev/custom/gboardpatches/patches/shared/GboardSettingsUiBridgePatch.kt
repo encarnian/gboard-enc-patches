@@ -13,6 +13,12 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 private const val COMMON_PREF_FRAGMENT =
     "Lcom/google/android/libraries/inputmethod/preferencewidgets/CommonPreferenceFragment;"
+private const val ABOUT_SETTINGS_FRAGMENT =
+    "Lcom/google/android/apps/inputmethod/latin/preference/AboutSettingsFragment;"
+private const val GESTURE_SETTINGS_FRAGMENT =
+    "Lcom/google/android/apps/inputmethod/latin/preference/GesturePreferenceSettingsFragment;"
+private const val ENCARNIAN_SETTINGS_FRAGMENT =
+    "Ldev/custom/gboardpatches/ui/EncarnianSettingsFragment;"
 private const val PREFERENCE_TYPE = "Landroidx/preference/Preference;"
 private const val PREFERENCE_GROUP_TYPE = "Landroidx/preference/PreferenceGroup;"
 private const val TWO_STATE_PREF_TYPE = "Landroidx/preference/TwoStatePreference;"
@@ -214,5 +220,39 @@ internal val gboardSettingsUiBridgePatch = bytecodePatch(
         if (!hookedSummaries) {
             error("Could not locate CommonPreferenceFragment summary init handler (PreferenceGroup)V above $COMMON_PREF_FRAGMENT")
         }
+
+        // 4. Wire EncarnianSettingsFragment's screen-XML resource ID method to the target build's
+        //    obfuscated CommonPreferenceFragment override (e.g., aD()I on 18.8.3, aB()I on 18.0.3).
+        val screenXmlMethodName = listOf(ABOUT_SETTINGS_FRAGMENT, GESTURE_SETTINGS_FRAGMENT)
+            .firstNotNullOfOrNull { fragType ->
+                classDefByOrNull(fragType)?.methods?.firstOrNull { m ->
+                    m.returnType == "I" &&
+                        m.parameterTypes.isEmpty() &&
+                        (m.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                        !m.name.startsWith("<")
+                }?.name
+            } ?: error("Could not discover CommonPreferenceFragment screen XML ID method on Gboard")
+
+        val encFragmentClass = mutableClassDefBy(ENCARNIAN_SETTINGS_FRAGMENT)
+        encFragmentClass.methods.removeAll { it.name == "morpheScreenXmlResId" || it.name == screenXmlMethodName }
+        val screenXmlOverride = ImmutableMethod(
+            encFragmentClass.type,
+            screenXmlMethodName,
+            emptyList(),
+            "I",
+            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+            null,
+            null,
+            MutableMethodImplementation(2)
+        ).toMutable()
+        screenXmlOverride.addInstructions(
+            0,
+            """
+            invoke-static {p0}, $ENCARNIAN_SETTINGS_FRAGMENT->resolveScreenXmlId(Ljava/lang/Object;)I
+            move-result v0
+            return v0
+            """.trimIndent()
+        )
+        encFragmentClass.methods.add(screenXmlOverride)
     }
 }

@@ -88,11 +88,22 @@ fi
 
 JAVAC_BIN="${JAVA//java/javac}"
 JAVA_BUILD_DIR="${BUILD_DIR}/java_output"
-mkdir -p "${JAVA_BUILD_DIR}"
+STUBS_BUILD_DIR="${BUILD_DIR}/stubs_output"
+mkdir -p "${JAVA_BUILD_DIR}" "${STUBS_BUILD_DIR}"
+
+# Compile compile-only Gboard framework stubs (NOT packaged into gboard_ui.dex)
+JAVA_CP="${ANDROID_JAR}"
+mapfile -t STUB_SOURCES < <(find "${SCRIPT_DIR}/src/stubs/java" -name "*.java" 2>/dev/null | sort)
+if [ ${#STUB_SOURCES[@]} -gt 0 ]; then
+    echo "Compiling compile-only stub sources (${#STUB_SOURCES[@]} files)..."
+    "${JAVAC_BIN}" -cp "${ANDROID_JAR}" -d "${STUBS_BUILD_DIR}" "${STUB_SOURCES[@]}"
+    JAVA_CP="${ANDROID_JAR}:${STUBS_BUILD_DIR}"
+fi
+
 mapfile -t JAVA_SOURCES < <(find "${SCRIPT_DIR}/src/main/java" -name "*.java" 2>/dev/null | sort)
 if [ ${#JAVA_SOURCES[@]} -gt 0 ]; then
     echo "Compiling Java extension sources (${#JAVA_SOURCES[@]} files)..."
-    "${JAVAC_BIN}" -cp "${ANDROID_JAR}" -d "${JAVA_BUILD_DIR}" "${JAVA_SOURCES[@]}"
+    "${JAVAC_BIN}" -cp "${JAVA_CP}" -d "${JAVA_BUILD_DIR}" "${JAVA_SOURCES[@]}"
 
     echo "Compiling gboard_ui.dex with D8..."
     UI_DEX_DIR="${BUILD_DIR}/dex_ui"
@@ -104,9 +115,10 @@ if [ ${#JAVA_SOURCES[@]} -gt 0 ]; then
         --min-api 26 \
         --output "${UI_DEX_DIR}" \
         "${JAVA_CLASSES[@]}" \
-        --lib "${ANDROID_JAR}"
+        --lib "${ANDROID_JAR}" \
+        --classpath "${STUBS_BUILD_DIR}"
     cp "${UI_DEX_DIR}/classes.dex" "${BUILD_DIR}/gboard_ui.dex"
-    rm -rf "${UI_DEX_DIR}" "${JAVA_BUILD_DIR}"
+    rm -rf "${UI_DEX_DIR}" "${JAVA_BUILD_DIR}" "${STUBS_BUILD_DIR}"
 fi
 
 # 6. Create Manifest
@@ -114,8 +126,8 @@ MANIFEST_FILE="${BUILD_DIR}/MANIFEST.MF"
 TIMESTAMP="$(date +%s000)"
 cat << EOF > "${MANIFEST_FILE}"
 Manifest-Version: 1.0
-Name: Gboard Custom Patches
-Description: Custom enhancement patches for Gboard (Backspace Continuous Haptics, Glide Typing Trail Customization, Enter Key Tasker Event).
+Name: Encarnian Gboard Patches
+Description: Custom enhancement patches for Gboard (Modern Keypress Haptics, Backspace Continuous Haptics, Glide Trail Customization, Rounded Keyboard Panel + Top Toolbar Clearance, Disable One-Handed Enter, Enter Key Tasker Event) with dedicated Encarnian Patches settings hub.
 Version: ${VERSION}
 Timestamp: ${TIMESTAMP}
 Source: https://github.com/encarnian/gboard-enc-patches

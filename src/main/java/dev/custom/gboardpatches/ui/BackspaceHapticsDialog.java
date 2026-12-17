@@ -37,9 +37,9 @@ public class BackspaceHapticsDialog {
 
     private static final String[] STYLE_DESCS = new String[] {
         "Follows your Gboard keypress vibration strength slider",
-        "Crisp text-handle tick — clean for fast repeat deletion",
-        "Soft key-up release click — gentle tactile feedback",
-        "Set an exact pulse strength (1–100 ms) via native haptics"
+        "Crisp text-handle tick — works regardless of Gboard slider setting",
+        "Soft key-up release click — works regardless of Gboard slider setting",
+        "Exact pulse strength (1–100: % intensity with modern primitives, ms otherwise)"
     };
 
     public static void show(final Context context, final Object preference) {
@@ -48,7 +48,7 @@ public class BackspaceHapticsDialog {
         int initialStyle = GlideTrailPreferences.getPrefInt(context, GlideTrailPreferences.PREF_BACKSPACE_STYLE, 0);
         if (initialStyle < 0 || initialStyle > 3) initialStyle = 0;
 
-        int initialStrength = GlideTrailPreferences.getPrefInt(context, GlideTrailPreferences.PREF_BACKSPACE_STRENGTH_MS, 15);
+        int initialStrength = GlideTrailPreferences.getPrefInt(context, GlideTrailPreferences.PREF_BACKSPACE_STRENGTH_MS, 35);
         if (initialStrength < 1) initialStrength = 1;
         if (initialStrength > 100) initialStrength = 100;
 
@@ -78,7 +78,7 @@ public class BackspaceHapticsDialog {
         customPanel.setBackground(UiThemeHelper.makePillDrawable(context, false, 12));
 
         final TextView strengthLabel = new TextView(context);
-        strengthLabel.setText("Strength: " + selectedStrength[0] + " ms");
+        strengthLabel.setText("Strength: " + selectedStrength[0] + " (% / ms)");
         strengthLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         strengthLabel.setTypeface(null, Typeface.BOLD);
         strengthLabel.setTextColor(UiThemeHelper.accentColor(context));
@@ -101,10 +101,10 @@ public class BackspaceHapticsDialog {
         presetRow.setOrientation(LinearLayout.HORIZONTAL);
         presetScroll.addView(presetRow);
 
-        final int[] presets = new int[] { 6, 12, 20, 35, 50, 75 };
+        final int[] presets = new int[] { 10, 20, 35, 50, 75, 100 };
         for (final int ms : presets) {
             Button chip = new Button(context);
-            chip.setText(ms + " ms");
+            chip.setText(String.valueOf(ms));
             chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             chip.setTextColor(UiThemeHelper.chipText(context, false));
             chip.setBackground(UiThemeHelper.makePillDrawable(context, false, 12));
@@ -119,7 +119,7 @@ public class BackspaceHapticsDialog {
                 public void onClick(View v) {
                     selectedStrength[0] = ms;
                     strengthBar.setProgress(ms - 1);
-                    strengthLabel.setText("Strength: " + ms + " ms");
+                    strengthLabel.setText("Strength: " + ms + " (% / ms)");
                     triggerSamplePulse(context, v, 3, ms);
                 }
             });
@@ -131,7 +131,7 @@ public class BackspaceHapticsDialog {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 selectedStrength[0] = progress + 1;
-                strengthLabel.setText("Strength: " + selectedStrength[0] + " ms");
+                strengthLabel.setText("Strength: " + selectedStrength[0] + " (% / ms)");
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
             @Override
@@ -237,10 +237,10 @@ public class BackspaceHapticsDialog {
             @Override
             public void onClick(DialogInterface dialog, int which) {
                 GlideTrailPreferences.savePrefInt(context, GlideTrailPreferences.PREF_BACKSPACE_STYLE, 0);
-                GlideTrailPreferences.savePrefInt(context, GlideTrailPreferences.PREF_BACKSPACE_STRENGTH_MS, 15);
+                GlideTrailPreferences.savePrefInt(context, GlideTrailPreferences.PREF_BACKSPACE_STRENGTH_MS, 35);
                 GlideTrailPreferences.setSummary(
                     preference,
-                    GlideTrailPreferences.formatBackspaceStyleSummary(0, 15)
+                    GlideTrailPreferences.formatBackspaceStyleSummary(0, 35)
                 );
             }
         });

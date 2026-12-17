@@ -54,14 +54,22 @@ jobs:
       - name: Prepare Release Notes
         run: |
           cat << 'EOF' > release-notes.md
-          ### Gboard Enhancement Patches Suite
+          ### Encarnian Gboard Patches Suite (`v2.1.0`)
 
-          #### ✨ Features
-          - **Gboard 18.8.3 & 18.0.3 Support (100% Dynamic Resolution)**: Zero hardcoded obfuscated class/method/field names or hex resource IDs; supports Morphe Patcher 2.x selective resource decoding.
-          - **Backspace Repeat Haptic Feedback**: Continuous native tactile pulses while holding backspace, with haptic style picker (Match Keypress / Light Crisp Tick / Subtle Release / Custom 1–100 ms strength + live test button), repeat interval throttle (0–150 ms), throttled pref caching, and fixed null-text handling for terminals/WebViews.
-          - **Glide Trail Customization**: Light/Dark adaptive HSV Color Wheel with tap-to-edit Hex input and live tapered trail preview, Rainbow RGB with cycle-speed control and automatic UI switch sync, Opacity slider (10–100%), Fade Duration (200–4000 ms), Width (2–40 dp), Length (5–100 pts) with fixed proportional tail taper math, and zero-GC color caching.
-          - **Enter Key Tasker Event**: Dispatches a high-priority Android Intent broadcast (`dev.custom.gboard.ENTER_PRESSED`) to Tasker whenever the Enter or IME action key is pressed, with DE/CE storage support.
-          - **Morphe Independent Selection**: All patches can be individually enabled or combined together in Morphe Manager.
+          #### ✨ What's New in `v2.1.0`
+          - **Dedicated "Encarnian Patches" Settings Hub**: All patch controls now live cleanly inside a native **Encarnian Patches** entry in Gboard's main settings menu (organized into categories for enabled patches + a built-in **Try keyboard** test box). 100% immune to `Package Rename` and coexists cleanly beside third-party patch hubs.
+          - **Modern Keypress Haptics (NEW)**: Enables crisp Android `VibrationEffect` primitives (`PRIMITIVE_CLICK`) on supported API 30+ devices with a live toggle, hooked conflict-free so it stacks cleanly alongside other vibration patches.
+          - **Backspace Repeat Haptics Fixes**: Fixed *Light crisp tick* (previously mapped to a silent no-op) and *Subtle release* (previously vetoed by Gboard whenever vibration strength != System Default) by routing through Gboard's direct gated haptic helper, plus improved *Custom strength* defaults (`35`, `% / ms`) for modern primitive haptics.
+          - **Rounded Keyboard Panel + Top Toolbar Clearance (NEW)**: Customizable top/bottom corner radii (`0–48 dp`) paired with **Auto top toolbar clearance** and an **Extra top toolbar height** slider (`0–32 dp`) so curved top corners sit cleanly above toolbar icons without clipping behind them.
+          - **Disable One-Handed Mode on Long-Press Enter (NEW)**: Live-toggleable patch preventing long-press Enter from triggering one-handed mode while keeping toolbar/settings one-handed mode intact.
+
+          #### 🧩 Included Patches (All Independently Selectable)
+          - **Backspace Repeat Haptic Feedback**
+          - **Modern Keypress Haptics**
+          - **Glide Trail Customization**
+          - **Rounded Keyboard Panel + Toolbar Clearance**
+          - **Disable One-Handed Mode on Long-Press Enter**
+          - **Enter Key Tasker Event**
 
           #### 📱 Add to Morphe App
           1. Open the **Morphe** app on your Android device.
@@ -70,7 +78,7 @@ jobs:
              ```
              https://github.com/${{ github.repository }}
              ```
-          4. Return to **Patcher**, select Gboard, select your patches, and patch!
+          4. Return to **Patcher**, select Gboard (`18.8.3` / `18.0.3`), pick your patches, and patch!
           EOF
 
       - name: Publish GitHub Release
