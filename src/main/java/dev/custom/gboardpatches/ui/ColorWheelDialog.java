@@ -43,10 +43,7 @@ public class ColorWheelDialog {
         if (context == null || prefKey == null) return;
         String title = "Choose Color";
         int fallback = 0xFF1C2333;
-        if (GlideTrailPreferences.PREF_GLASS_TINT_COLOR.equals(prefKey)) {
-            title = "Glass Tint Color";
-            fallback = 0xFF182032;
-        } else if (GlideTrailPreferences.PREF_COLOR_BG.equals(prefKey)) {
+        if (GlideTrailPreferences.PREF_COLOR_BG.equals(prefKey)) {
             title = "Keyboard Background Color";
             fallback = 0xFF141824;
         } else if (GlideTrailPreferences.PREF_COLOR_HEADER.equals(prefKey)) {

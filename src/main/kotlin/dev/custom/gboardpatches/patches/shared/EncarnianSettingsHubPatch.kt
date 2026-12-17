@@ -27,15 +27,14 @@ const val PREF_KEY_ROUNDED_EXTRA_TOP_DP = "pref_key_enc_rounded_extra_top_dp"
 const val PREF_KEY_DISABLE_ONE_HANDED_ENTER = "pref_key_enc_disable_one_handed_enter"
 const val PREF_KEY_TRY_KEYBOARD = "pref_key_enc_try_keyboard"
 
-// Frosted & Liquid Glass preference keys
+// Frosted Glass preference keys
 const val PREF_KEY_GLASS_ENABLED = "pref_key_enc_glass_enabled"
-const val PREF_KEY_GLASS_STYLE = "pref_key_enc_glass_style"
 const val PREF_KEY_GLASS_BLUR_STRENGTH = "pref_key_enc_glass_blur_strength"
-const val PREF_KEY_GLASS_BG_OPACITY = "pref_key_enc_glass_bg_opacity"
-const val PREF_KEY_GLASS_KEY_OPACITY = "pref_key_enc_glass_key_opacity"
-const val PREF_KEY_GLASS_SHEEN = "pref_key_enc_glass_sheen"
-const val PREF_KEY_GLASS_KEYCAPS = "pref_key_enc_glass_keycaps"
-const val PREF_KEY_GLASS_TINT_COLOR = "pref_key_enc_glass_tint_color"
+const val PREF_KEY_GLASS_CUSTOM_BG_TRANSPARENCY = "pref_key_enc_glass_custom_bg_transparency"
+const val PREF_KEY_GLASS_BG_TRANSPARENCY = "pref_key_enc_glass_bg_transparency"
+const val PREF_KEY_GLASS_CUSTOM_KEY_TRANSPARENCY = "pref_key_enc_glass_custom_key_transparency"
+const val PREF_KEY_GLASS_KEY_TRANSPARENCY = "pref_key_enc_glass_key_transparency"
+const val PREF_KEY_GLASS_SEAMLESS_NAV_BAR = "pref_key_enc_glass_seamless_nav_bar"
 
 // Custom Keyboard Colors preference keys
 const val PREF_KEY_COLORS_ENABLED = "pref_key_enc_colors_enabled"
@@ -197,7 +196,7 @@ private fun ResourcePatchContext.writeDrawablesAndLayouts() {
     )
 
     // Colored circular category badge icons
-    // 1. Frosted & Liquid Glass (Royal Blue + Sparkles)
+    // 1. Frosted Glass (Royal Blue + Sparkles)
     writeTextRes(
         "res/drawable/encarnian_cat_icon_glass.xml",
         buildCircleBadgeIcon(
@@ -269,7 +268,7 @@ private fun ResourcePatchContext.writeHubSettingsXml(enabled: Set<EncarnianSetti
 
     if (EncarnianSettingsSection.FROSTED_GLASS in enabled) {
         sb.appendLine(
-            """        <Preference android:persistent="false" android:icon="@drawable/encarnian_cat_icon_glass" android:title="Frosted &amp; Liquid Glass" android:summary="Live behind-keyboard blur, Liquid Glass specular rim, sheen, and panel &amp; keycap opacity." android:key="encarnian_cat_glass_card" android:fragment="dev.custom.gboardpatches.ui.EncarnianGlassFragment" android:widgetLayout="@layout/encarnian_pref_chevron" />"""
+            """        <Preference android:persistent="false" android:icon="@drawable/encarnian_cat_icon_glass" android:title="Frosted Glass" android:summary="Live behind-keyboard blur, background &amp; keycap transparency, and seamless navigation bar." android:key="encarnian_cat_glass_card" android:fragment="dev.custom.gboardpatches.ui.EncarnianGlassFragment" android:widgetLayout="@layout/encarnian_pref_chevron" />"""
         )
     }
 
@@ -344,37 +343,36 @@ private fun appendTryKeyboardCategory(sb: StringBuilder) {
 }
 
 private fun ResourcePatchContext.writeCategorySubPages(enabled: Set<EncarnianSettingsSection>) {
-    // 1. Frosted & Liquid Glass sub-page
+    // 1. Frosted Glass sub-page
     if (EncarnianSettingsSection.FROSTED_GLASS in enabled) {
         val sb = StringBuilder()
         sb.appendLine("""<?xml version="1.0" encoding="utf-8"?>""")
-        sb.appendLine("""<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" android:title="Frosted &amp; Liquid Glass" android:key="encarnian_cat_glass_screen">""")
-        sb.appendLine("""    <androidx.preference.PreferenceCategory android:title="Blur &amp; Style">""")
+        sb.appendLine("""<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" android:title="Frosted Glass" android:key="encarnian_cat_glass_screen">""")
+        sb.appendLine("""    <androidx.preference.PreferenceCategory android:title="Blur">""")
         sb.appendLine(
-            """        <SwitchPreferenceCompat android:persistent="true" android:title="Enable Frosted / Liquid Glass" android:summary="Live behind-keyboard blur with seamless panel &amp; key transparency (Android 12+ / ColorOS)" android:key="$PREF_KEY_GLASS_ENABLED" android:defaultValue="true" />"""
+            """        <SwitchPreferenceCompat android:persistent="true" android:title="Enable Frosted Glass" android:summary="Real-time behind-keyboard blur on Android 12+ (ported from jasonwu1994/Gboard-patches with seamless toolbar height &amp; custom color support)" android:key="$PREF_KEY_GLASS_ENABLED" android:defaultValue="true" />"""
         )
         sb.appendLine(
-            """        <Preference android:persistent="false" android:title="Glass style" android:summary="Liquid Glass (Blur + specular rim &amp; refraction sheen)" android:key="$PREF_KEY_GLASS_STYLE" android:dependency="$PREF_KEY_GLASS_ENABLED" />"""
-        )
-        sb.appendLine(
-            """        <Preference android:persistent="false" android:title="Backdrop blur strength" android:summary="Blur strength: 50% (Tap to adjust)" android:key="$PREF_KEY_GLASS_BLUR_STRENGTH" android:dependency="$PREF_KEY_GLASS_ENABLED" />"""
+            """        <Preference android:persistent="false" android:title="Blur strength" android:summary="Blur strength: 20 (~32 px radius — Tap to adjust)" android:key="$PREF_KEY_GLASS_BLUR_STRENGTH" android:dependency="$PREF_KEY_GLASS_ENABLED" />"""
         )
         sb.appendLine("""    </androidx.preference.PreferenceCategory>""")
-        sb.appendLine("""    <androidx.preference.PreferenceCategory android:title="Transparency &amp; Liquid Optics">""")
+        sb.appendLine("""    <androidx.preference.PreferenceCategory android:title="Transparency">""")
         sb.appendLine(
-            """        <Preference android:persistent="false" android:title="Keyboard background opacity" android:summary="Background opacity: 45% (Tap to adjust)" android:key="$PREF_KEY_GLASS_BG_OPACITY" android:dependency="$PREF_KEY_GLASS_ENABLED" />"""
+            """        <SwitchPreferenceCompat android:persistent="true" android:title="Custom background transparency" android:summary="Override keyboard panel &amp; toolbar transparency (turn off to follow a transparent theme ZIP)" android:key="$PREF_KEY_GLASS_CUSTOM_BG_TRANSPARENCY" android:defaultValue="true" android:dependency="$PREF_KEY_GLASS_ENABLED" />"""
         )
         sb.appendLine(
-            """        <Preference android:persistent="false" android:title="Keycap opacity" android:summary="Keycap opacity: 60% (Tap to adjust)" android:key="$PREF_KEY_GLASS_KEY_OPACITY" android:dependency="$PREF_KEY_GLASS_ENABLED" />"""
+            """        <Preference android:persistent="false" android:title="Background transparency" android:summary="Background transparency: 55% (Tap to adjust)" android:key="$PREF_KEY_GLASS_BG_TRANSPARENCY" android:dependency="$PREF_KEY_GLASS_CUSTOM_BG_TRANSPARENCY" />"""
         )
         sb.appendLine(
-            """        <Preference android:persistent="false" android:title="Liquid glass sheen &amp; rim" android:summary="Sheen &amp; rim intensity: 65% (Tap to adjust)" android:key="$PREF_KEY_GLASS_SHEEN" android:dependency="$PREF_KEY_GLASS_ENABLED" />"""
+            """        <SwitchPreferenceCompat android:persistent="true" android:title="Custom keycap transparency" android:summary="Override individual keycap transparency independently while keeping labels &amp; icons crisp" android:key="$PREF_KEY_GLASS_CUSTOM_KEY_TRANSPARENCY" android:defaultValue="false" android:dependency="$PREF_KEY_GLASS_ENABLED" />"""
         )
         sb.appendLine(
-            """        <SwitchPreferenceCompat android:persistent="true" android:title="Liquid glass keycaps" android:summary="Add curved specular glass rim &amp; soft top sheen to individual keys in Liquid Glass mode" android:key="$PREF_KEY_GLASS_KEYCAPS" android:defaultValue="true" android:dependency="$PREF_KEY_GLASS_ENABLED" />"""
+            """        <Preference android:persistent="false" android:title="Keycap transparency" android:summary="Keycap transparency: 40% (Tap to adjust)" android:key="$PREF_KEY_GLASS_KEY_TRANSPARENCY" android:dependency="$PREF_KEY_GLASS_CUSTOM_KEY_TRANSPARENCY" />"""
         )
+        sb.appendLine("""    </androidx.preference.PreferenceCategory>""")
+        sb.appendLine("""    <androidx.preference.PreferenceCategory android:title="Navigation Bar">""")
         sb.appendLine(
-            """        <Preference android:persistent="false" android:title="Glass tint color" android:summary="Auto — Uses keyboard theme / custom background color" android:key="$PREF_KEY_GLASS_TINT_COLOR" android:dependency="$PREF_KEY_GLASS_ENABLED" />"""
+            """        <SwitchPreferenceCompat android:persistent="true" android:title="Seamless navigation bar" android:summary="Extend frosted glass seamlessly behind the bottom navigation bar" android:key="$PREF_KEY_GLASS_SEAMLESS_NAV_BAR" android:defaultValue="true" android:dependency="$PREF_KEY_GLASS_ENABLED" />"""
         )
         sb.appendLine("""    </androidx.preference.PreferenceCategory>""")
         appendTryKeyboardCategory(sb)
@@ -389,7 +387,7 @@ private fun ResourcePatchContext.writeCategorySubPages(enabled: Set<EncarnianSet
         sb.appendLine("""<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" android:title="Custom Keyboard Colors" android:key="encarnian_cat_colors_screen">""")
         sb.appendLine("""    <androidx.preference.PreferenceCategory android:title="Master">""")
         sb.appendLine(
-            """        <SwitchPreferenceCompat android:persistent="true" android:title="Enable custom keyboard colors" android:summary="Override background, key, and label colors (auto-enables when you pick a color; stacks cleanly with Frosted / Liquid Glass)" android:key="$PREF_KEY_COLORS_ENABLED" android:defaultValue="false" />"""
+            """        <SwitchPreferenceCompat android:persistent="true" android:title="Enable custom keyboard colors" android:summary="Override background, key, and label colors (auto-enables when you pick a color; stacks cleanly with Frosted Glass)" android:key="$PREF_KEY_COLORS_ENABLED" android:defaultValue="false" />"""
         )
         sb.appendLine("""    </androidx.preference.PreferenceCategory>""")
         sb.appendLine("""    <androidx.preference.PreferenceCategory android:title="Surfaces">""")

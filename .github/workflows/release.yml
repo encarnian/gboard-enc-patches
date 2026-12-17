@@ -54,22 +54,23 @@ jobs:
       - name: Prepare Release Notes
         run: |
           cat << 'EOF' > release-notes.md
-          ### Encarnian Gboard Patches Suite (`v2.2.1`)
+          ### Encarnian Gboard Patches Suite (`v2.3.0`)
 
-          #### 🗂️ Redesigned Multi-Page Settings Hub in `v2.2.1`
-          - **Dedicated Category Sub-Pages**: Opening **Encarnian Patches** now presents crisp Material You category cards with colored circular badge icons, summaries, and `>` chevrons — each opening its own clean native Gboard Settings page:
-            - **Frosted & Liquid Glass**
-            - **Custom Keyboard Colors**
-            - **Rounded Panel & Toolbar**
-            - **Haptics**
-            - **Glide Trail**
-            - **Enter Key & Automation**
-          - **Quick "Try keyboard" on Every Page**: Test changes live right from the main hub or the bottom of any category sub-page without backing out.
-          - Includes everything from `v2.2.0` (live behind-keyboard **Frosted & Liquid Glass** blur + specular rim/meniscus/keycaps, **Custom Keyboard Colors** HSV Color Wheel + Hex, and the seamless `.keyboard-header-area` toolbar clearance fix).
+          #### 🧊 Proven Frosted Glass Engine + Seamless Toolbar Height & Custom Colors (`v2.3.0`)
+          - **Ported `jasonwu1994/Gboard-patches` (`v5.1.0`) Frosted Glass Engine (GPLv3)**:
+            - Real-time behind-keyboard `BackgroundBlurDrawable` with collision-free repackaged `HiddenApiBypass`, `CopyImageView` software-canvas crash guard, hide-animation delay, first-frame commit redraw, Xiaomi/HyperOS RenderNode fallback, and **Seamless Navigation Bar** (dynamically hooked across both Gboard `18.8.3` and `18.0.3` with zero hardcoded obfuscated names!).
+            - Full controls right inside **Encarnian Patches -> Frosted Glass**: Enable toggle, Blur strength (`1–100`), Custom background transparency (`0–100%`), independent Custom keycap transparency (`0–100%`), Seamless navigation bar toggle, and live **Try keyboard** preview.
+            - Named **"Encarnian Frosted Glass"** in Morphe so it never collides with Jason's "Frosted Glass" when stacking both repositories.
+          - **Seamless Top Toolbar Clearance + Exact Rounded Corner Sync**:
+            - Top toolbar clearance lives directly inside `.keyboard-header-area`, eliminating the lighter top horizontal strip completely under Frosted Glass.
+            - `GboardFrostedGlassShape` directly reads exact corner geometry from `RoundedPanelRuntime` — so asymmetric top-only corners (`0–80 dp`), distinct top+bottom corners, AND Seamless Navigation Bar joins all match pixel-for-pixel.
+          - **Upgraded Custom Keyboard Colors (Live + Frosted Glass Compatible)**:
+            - Live-tints Gboard's `GradientDrawable`, `ColorDrawable`, `ThemeBlurBackground`'s theme layer (never touching `BackgroundBlurDrawable`), `TranslucentKeytopDrawable`, Material 3 pill keycaps, `RippleDrawable` tint wrappers, and action-key pills while preserving Frosted Glass alpha.
+            - Supports instant live **Reset to Theme** / disable without restarting Gboard, and syncs Seamless Navigation Bar color automatically to your custom background color.
 
           #### 🧩 Included Patches (All Independently Selectable)
-          - **Dedicated "Encarnian Patches" Settings Hub** in Gboard's main settings menu
-          - **Frosted & Liquid Glass** (live blur + Liquid Glass specular rim, meniscus glow, glossy keycaps)
+          - **Dedicated Multi-Page "Encarnian Patches" Settings Hub** in Gboard's main settings menu
+          - **Encarnian Frosted Glass** (live behind-keyboard blur + Seamless Navigation Bar)
           - **Custom Keyboard Colors** (8 customizable Color Wheel + Hex slots)
           - **Rounded Keyboard Panel + Toolbar Clearance** (`0–80 dp` corners + seamless header clearance)
           - **Modern Keypress Haptics** (live-toggleable `PRIMITIVE_CLICK`, conflict-free)
@@ -78,7 +79,10 @@ jobs:
           - **Disable One-Handed Mode on Long-Press Enter**
           - **Enter Key Tasker Event**
 
-          > **Stacking tip with `jasonwu1994/Gboard-patches`**: Untick Jason's *Rounded Keyboard Panel* and *Frosted Glass* when using ours; all other patches (*Package Rename*, *Second Toolbar Row*, *Keypress Vibration Intensity Control*, etc.) stack cleanly!
+          > **Stacking tip with `jasonwu1994/Gboard-patches`**: Untick Jason's *Rounded Keyboard Panel* and *Frosted Glass*, and keep our *Rounded Keyboard Panel + Toolbar Clearance* and *Encarnian Frosted Glass* ticked. All other patches (*Package Rename*, *Second Toolbar Row*, *Keypress Vibration Intensity Control*, etc.) stack cleanly with zero class collisions!
+
+          #### Credits & License
+          Licensed under **GPLv3**. Frosted Glass & Seamless Navigation Bar engine ported from [jasonwu1994/Gboard-patches](https://github.com/jasonwu1994/Gboard-patches) (`v5.1.0`, GPLv3); hidden API exemption adapted from [LSPosed/AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) (`v4.3`, Apache-2.0).
 
           #### 📱 Add to Morphe App
           1. Open the **Morphe** app on your Android device.

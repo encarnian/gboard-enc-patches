@@ -15,6 +15,8 @@ import android.view.ViewParent;
 import java.lang.reflect.Method;
 import java.util.WeakHashMap;
 
+import dev.custom.gboardpatches.ui.frostedglass.GboardFrostedGlassRuntime;
+
 /**
  * Runtime controller for Rounded Keyboard Panel + Top Toolbar Clearance.
  *
@@ -206,6 +208,53 @@ public final class RoundedPanelRuntime {
     }
 
     /**
+     * Exposes exact clamped [topLeft, topRight, bottomLeft, bottomRight] radii in px when this
+     * view carries an active {@link EncarnianOutlineProvider}, or {@code null} otherwise.
+     * Used by {@code GboardFrostedGlassShape.resolve} so asymmetric corners and Seamless Nav Bar
+     * joins match {@code Rect(0, 0, w, h)} identically.
+     */
+    public static float[] getEncarnianOutlineRadii(View view) {
+        if (view == null) return null;
+        try {
+            int w = view.getWidth();
+            int h = view.getHeight();
+            if (w <= 0 || h <= 0) return null;
+            ViewOutlineProvider provider = view.getOutlineProvider();
+            if (!(provider instanceof EncarnianOutlineProvider)) return null;
+            EncarnianOutlineProvider p = (EncarnianOutlineProvider) provider;
+            if (!p.active) return null;
+            int t = p.topPx;
+            int b = p.bottomPx;
+            if (t <= 0 && b <= 0) {
+                return new float[] { 0f, 0f, 0f, 0f };
+            }
+            if (t > 0 && b <= 0) {
+                float r = (float) Math.min(t, Math.min(w / 2, h));
+                return new float[] { r, r, 0f, 0f };
+            }
+            if (t <= 0 && b > 0) {
+                float r = (float) Math.min(b, Math.min(w / 2, h));
+                return new float[] { 0f, 0f, r, r };
+            }
+            if (t == b) {
+                float r = (float) Math.min(t, Math.min(w, h) / 2);
+                return new float[] { r, r, r, r };
+            }
+            float maxHalfW = w * 0.5f;
+            float tf = Math.min((float) t, maxHalfW);
+            float bf = Math.min((float) b, maxHalfW);
+            if (tf + bf > (float) h && (tf + bf) > 0.0f) {
+                float scale = (float) h / (tf + bf);
+                tf *= scale;
+                bf *= scale;
+            }
+            return new float[] { tf, tf, bf, bf };
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /**
      * Hooked onto KeyboardHolder.onMeasure(II)V right before super.onMeasure.
      *
      * Strictly READ-ONLY during onMeasure():
@@ -292,8 +341,9 @@ public final class RoundedPanelRuntime {
                         synchronized (PENDING_APPLY) {
                             PENDING_APPLY.remove(keyboardHolder);
                         }
+                        boolean changed = false;
                         try {
-                            applyOutlineSafely(outlineContainer, shouldClip, topPx, bottomPx);
+                            changed |= applyOutlineSafely(outlineContainer, shouldClip, topPx, bottomPx);
                         } catch (Throwable ignored) {}
                         try {
                             if (keyboardHolder.getPaddingTop() != targetHolderTop) {
@@ -303,6 +353,7 @@ public final class RoundedPanelRuntime {
                                     keyboardHolder.getPaddingRight(),
                                     keyboardHolder.getPaddingBottom()
                                 );
+                                changed = true;
                             }
                         } catch (Throwable ignored) {}
                         if (headerTarget != null) {
@@ -314,6 +365,7 @@ public final class RoundedPanelRuntime {
                                         headerTarget.getPaddingRight(),
                                         headerTarget.getPaddingBottom()
                                     );
+                                    changed = true;
                                 }
                             } catch (Throwable ignored) {}
                             if (adjustHeaderHeight && targetHeaderHeight > 0) {
@@ -322,9 +374,15 @@ public final class RoundedPanelRuntime {
                                     if (lp != null && lp.height != targetHeaderHeight) {
                                         lp.height = targetHeaderHeight;
                                         headerTarget.setLayoutParams(lp);
+                                        changed = true;
                                     }
                                 } catch (Throwable ignored) {}
                             }
+                        }
+                        if (changed) {
+                            try {
+                                GboardFrostedGlassRuntime.invalidateSettings();
+                            } catch (Throwable ignored) {}
                         }
                     }
                 });
@@ -414,10 +472,10 @@ public final class RoundedPanelRuntime {
         }
     }
 
-    private static void applyOutlineSafely(View outlineContainer, boolean shouldClip, int topPx, int bottomPx) {
+    private static boolean applyOutlineSafely(View outlineContainer, boolean shouldClip, int topPx, int bottomPx) {
         if (outlineContainer == null || METHOD_GET_OUTLINE_PROVIDER == null || METHOD_SET_OUTLINE_PROVIDER == null
             || METHOD_SET_CLIP_TO_OUTLINE == null || METHOD_INVALIDATE_OUTLINE == null) {
-            return;
+            return false;
         }
         try {
             Object currentProvider = METHOD_GET_OUTLINE_PROVIDER.invoke(outlineContainer);
@@ -430,19 +488,24 @@ public final class RoundedPanelRuntime {
                         p.bottomPx = bottomPx;
                         METHOD_SET_CLIP_TO_OUTLINE.invoke(outlineContainer, Boolean.TRUE);
                         METHOD_INVALIDATE_OUTLINE.invoke(outlineContainer);
+                        return true;
                     }
+                    return false;
                 } else {
                     EncarnianOutlineProvider p = new EncarnianOutlineProvider(true, topPx, bottomPx);
                     METHOD_SET_OUTLINE_PROVIDER.invoke(outlineContainer, p);
                     METHOD_SET_CLIP_TO_OUTLINE.invoke(outlineContainer, Boolean.TRUE);
                     METHOD_INVALIDATE_OUTLINE.invoke(outlineContainer);
+                    return true;
                 }
             } else if (currentProvider instanceof EncarnianOutlineProvider) {
                 METHOD_SET_OUTLINE_PROVIDER.invoke(outlineContainer, ViewOutlineProvider.BACKGROUND);
                 METHOD_SET_CLIP_TO_OUTLINE.invoke(outlineContainer, Boolean.FALSE);
                 METHOD_INVALIDATE_OUTLINE.invoke(outlineContainer);
+                return true;
             }
         } catch (Throwable ignored) {}
+        return false;
     }
 
     /**

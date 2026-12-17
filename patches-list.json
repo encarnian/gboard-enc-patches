@@ -1,5 +1,5 @@
 {
-  "version": "2.2.1",
+  "version": "2.3.0",
   "patches": [
     {
       "name": "Backspace Repeat Haptic Feedback",
@@ -18,7 +18,7 @@
     },
     {
       "name": "Custom Keyboard Colors",
-      "description": "Customize keyboard background, toolbar, letter keys, modifier keys, spacebar, Enter key, and label/icon colors with an HSV Color Wheel + Hex picker (stacks cleanly with Frosted & Liquid Glass).",
+      "description": "Customize keyboard background, toolbar, letter keys, modifier keys, spacebar, Enter key, and label/icon colors with an HSV Color Wheel + Hex picker (stacks cleanly with Frosted Glass).",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -47,8 +47,8 @@
       "options": []
     },
     {
-      "name": "Enter Key Tasker Event",
-      "description": "Broadcasts an Intent event to Tasker whenever the Enter or IME action key is pressed on Gboard.",
+      "name": "Encarnian Frosted Glass",
+      "description": "Real-time behind-keyboard Frosted Glass blur with background & keycap transparency and Seamless Navigation Bar (ported from jasonwu1994/Gboard-patches, seamlessly integrated with Encarnian toolbar height fix & Custom Keyboard Colors).",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -62,8 +62,8 @@
       "options": []
     },
     {
-      "name": "Frosted & Liquid Glass",
-      "description": "Adds live behind-keyboard blur with Liquid Glass (curved specular rim, refraction meniscus, glossy keycaps) and Classic Frosted styles, plus seamless panel & keycap opacity controls.",
+      "name": "Enter Key Tasker Event",
+      "description": "Broadcasts an Intent event to Tasker whenever the Enter or IME action key is pressed on Gboard.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {

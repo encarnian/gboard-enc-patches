@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T17:22:00",
-  "description": "Encarnian Gboard Patches v2.2.1: Multi-page Encarnian Patches settings hub with colored circular category cards & dedicated sub-pages (Frosted & Liquid Glass, Custom Keyboard Colors, Rounded Panel & Toolbar, Haptics, Glide Trail, Enter Key & Automation) plus quick Try keyboard shortcut on every page.",
-  "download_url": "https://github.com/encarnian/gboard-enc-patches/releases/download/v2.2.1/patches-2.2.1.mpp",
+  "created_at": "2026-12-17T18:38:00",
+  "description": "Encarnian Gboard Patches v2.3.0: Full GPLv3 port of jasonwu1994/Gboard-patches Frosted Glass engine (live BackgroundBlurDrawable + HiddenApiBypass + Seamless Navigation Bar + CopyImageView safety) directly integrated with our seamless .keyboard-header-area top toolbar clearance fix, exact Rounded Panel corner sync, and upgraded Custom Keyboard Colors (live keycap & background coloring with alpha preservation).",
+  "download_url": "https://github.com/encarnian/gboard-enc-patches/releases/download/v2.3.0/patches-2.3.0.mpp",
   "signature_download_url": "",
-  "version": "2.2.1"
+  "version": "2.3.0"
 }

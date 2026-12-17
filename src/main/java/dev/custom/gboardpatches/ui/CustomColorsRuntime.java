@@ -3,19 +3,28 @@ package dev.custom.gboardpatches.ui;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableWrapper;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
-import java.lang.reflect.Method;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.List;
+import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
+
+import dev.custom.gboardpatches.ui.frostedglass.GboardFrostedGlassRuntime;
 
 /**
  * Runtime controller for Encarnian Custom Keyboard Colors.
@@ -25,8 +34,9 @@ import java.util.WeakHashMap;
  *    Provides press-aware {@link ColorStateList} overrides for background/key surfaces and
  *    key text/icons so Gboard builds native drawables with zero theme or Frosted Glass conflicts.
  * 2. Live cached-view sync (via coalesced {@code View.post()} from {@code KeyboardHolder.onMeasure}):
- *    Immediately reflects color picker changes on already-inflated keyboard views (including
- *    right inside "Try keyboard") without requiring a theme switch or Gboard force-stop.
+ *    Immediately reflects color picker changes (and resets back to theme) on already-inflated
+ *    keyboard views — including inside "Try keyboard" and underneath Frosted Glass — while
+ *    preserving Frosted Glass alpha on every surface and keycap drawable.
  */
 public final class CustomColorsRuntime {
 
@@ -43,17 +53,29 @@ public final class CustomColorsRuntime {
     private static volatile int sColorText = 0;
     private static volatile int sColorActionText = 0;
 
-    private static final WeakHashMap<View, Boolean> PENDING_LIVE = new WeakHashMap<View, Boolean>();
-    private static final WeakHashMap<View, Integer> LAST_LIVE_GEN = new WeakHashMap<View, Integer>();
-    private static final Method METHOD_DRAWABLE_WRAPPER_GET;
+    private static final WeakHashMap<View, Boolean> PENDING_LIVE = new WeakHashMap<>();
+    private static final WeakHashMap<View, Integer> LAST_LIVE_GEN = new WeakHashMap<>();
 
-    static {
-        Method gw = null;
-        try {
-            Class<?> dw = Class.forName("android.graphics.drawable.DrawableWrapper");
-            gw = dw.getMethod("getDrawable");
-        } catch (Throwable ignored) {}
-        METHOD_DRAWABLE_WRAPPER_GET = gw;
+    // Saved stock originals for live reset/disable without needing a Gboard restart
+    private static final WeakHashMap<GradientDrawable, ColorStateList> ORIG_GD_COLORS = new WeakHashMap<>();
+    private static final WeakHashMap<ColorDrawable, Integer> ORIG_CD_RGB = new WeakHashMap<>();
+    private static final WeakHashMap<Drawable, ColorStateList> ORIG_WRAPPER_CSL = new WeakHashMap<>();
+    private static final WeakHashMap<TextView, ColorStateList> ORIG_TV_COLORS = new WeakHashMap<>();
+    private static final WeakHashMap<ImageView, ColorFilter> ORIG_IV_FILTERS = new WeakHashMap<>();
+    private static volatile boolean sHasLiveOverrides = false;
+
+    // Reflection caches for Gboard's internal keytop wrappers (e.g., TranslucentKeytopDrawable / Material3 keycaps / Lrtm)
+    private static final Map<Class<?>, KeyDrawableMeta> KEY_DRAWABLE_CACHE = new ConcurrentHashMap<>();
+
+    private static final class KeyDrawableMeta {
+        final Field gradientField;      // e.g. Lrtk.b or Lrvi.a (GradientDrawable)
+        final Field cslField;           // e.g. Lrtm.a (ColorStateList tint wrapper)
+        final Field dirtyBoolField;     // e.g. Lrvi.h or Lrtk.j
+        KeyDrawableMeta(Field gradientField, Field cslField, Field dirtyBoolField) {
+            this.gradientField = gradientField;
+            this.cslField = cslField;
+            this.dirtyBoolField = dirtyBoolField;
+        }
     }
 
     private CustomColorsRuntime() {}
@@ -150,9 +172,7 @@ public final class CustomColorsRuntime {
 
             ColorStateList bgCsl = null;
             if (bg != 0) {
-                boolean isKey = selector.startsWith(".keytop")
-                    || selector.startsWith(".space_bar")
-                    || selector.startsWith(".background-icon.for-action-key");
+                boolean isKey = isKeySelector(selector);
                 bgCsl = isKey ? makePressAwareColorStateList(bg) : ColorStateList.valueOf(bg);
             }
             ColorStateList fgCsl = (fg != 0) ? ColorStateList.valueOf(fg) : null;
@@ -162,7 +182,15 @@ public final class CustomColorsRuntime {
         }
     }
 
+    private static boolean isKeySelector(String selector) {
+        return selector.startsWith(".keytop")
+            || selector.startsWith(".space_bar")
+            || selector.startsWith(".background-icon.for-action-key");
+    }
+
     private static int resolveBgColor(String sel, boolean ancestorAction, boolean ancestorModifier) {
+        if (!sEnabled) return 0;
+
         // 1. Keyboard surfaces
         if (sel.equals(".keyboard-header-area") || sel.startsWith(".keyboard-header-area.") || sel.contains(".keyboard-header-area")) {
             return (sColorHeader != 0) ? sColorHeader : sColorBg;
@@ -209,6 +237,7 @@ public final class CustomColorsRuntime {
     }
 
     private static int resolveFgColor(String sel, boolean ancestorAction) {
+        if (!sEnabled) return 0;
         if (sel.equals(".label") || sel.startsWith(".label.")
             || sel.equals(".icon") || sel.startsWith(".icon.")) {
             if (sel.contains(".for-action-key") || ancestorAction) {
@@ -254,20 +283,20 @@ public final class CustomColorsRuntime {
     }
 
     // =========================================================================
-    // Live View-Tree Color Sync (so Try Keyboard updates immediately on color pick)
+    // Live View-Tree Color Sync (so Try Keyboard updates immediately on color pick/reset)
     // =========================================================================
 
     /**
      * Hooked onto KeyboardHolder.onMeasure(II)V — strictly READ-ONLY during onMeasure().
-     * Only schedules a coalesced View.post() pass when custom colors are enabled and
-     * configuration generation has changed since this container was last painted.
+     * Schedules a single coalesced View.post() pass when configuration generation has changed
+     * (either applying custom colors or restoring stock theme colors if disabled/reset).
      */
     public static void onKeyboardMeasure(final View keyboardHolder) {
         if (keyboardHolder == null) return;
         try {
             final Context ctx = keyboardHolder.getContext();
             refreshPrefsIfNeeded(ctx);
-            if (!sEnabled) return;
+            if (!sEnabled && !sHasLiveOverrides) return;
 
             final View root = RoundedPanelRuntime.findRoundedOutlineContainer(keyboardHolder);
             final View targetRoot = (root != null) ? root : keyboardHolder;
@@ -300,8 +329,13 @@ public final class CustomColorsRuntime {
                             synchronized (LAST_LIVE_GEN) {
                                 LAST_LIVE_GEN.put(targetRoot, sConfigGeneration);
                             }
-                            if (sEnabled) {
-                                applyLiveRecursive(targetRoot, false, false, 0);
+                            if (sEnabled || sHasLiveOverrides) {
+                                boolean touched = applyLiveRecursive(targetRoot, false, false, 0);
+                                if (touched) {
+                                    targetRoot.invalidate();
+                                    // Keep Seamless Nav Bar and MarginTint in sync with custom bg color
+                                    GboardFrostedGlassRuntime.invalidateSettings();
+                                }
                             }
                         } catch (Throwable ignored) {}
                     }
@@ -315,8 +349,9 @@ public final class CustomColorsRuntime {
         } catch (Throwable ignored) {}
     }
 
-    private static void applyLiveRecursive(View view, boolean ancestorAction, boolean ancestorModifier, int depth) {
-        if (view == null || depth > 14) return;
+    private static boolean applyLiveRecursive(View view, boolean ancestorAction, boolean ancestorModifier, int depth) {
+        if (view == null || depth > 14) return false;
+        boolean changed = false;
         boolean curAction = ancestorAction;
         boolean curMod = ancestorModifier;
 
@@ -328,21 +363,26 @@ public final class CustomColorsRuntime {
                 curMod = true;
             }
 
-            int bgColor = resolveBgColor(tag, curAction, curMod);
-            if (bgColor != 0) {
-                tintBackgroundDrawable(view.getBackground(), bgColor, 0);
+            boolean isSurfaceOrKey = isBgTargetTag(tag);
+            if (isSurfaceOrKey) {
+                int bgColor = resolveBgColor(tag, curAction, curMod);
+                boolean isKey = isKeySelector(tag);
+                if (bgColor != 0 || sHasLiveOverrides) {
+                    changed |= applyDrawableColor(view.getBackground(), bgColor, isKey, 0);
+                    // Material 3 action key pill can live in ImageView.getDrawable() on .background-icon.for-action-key
+                    if ((tag.equals(".background-icon.for-action-key") || tag.startsWith(".background-icon.for-action-key."))
+                        && view instanceof ImageView) {
+                        changed |= applyDrawableColor(((ImageView) view).getDrawable(), bgColor, true, 0);
+                    }
+                }
             }
 
-            int fgColor = resolveFgColor(tag, curAction);
-            if (fgColor != 0) {
-                if (view instanceof TextView) {
-                    try {
-                        ((TextView) view).setTextColor(fgColor);
-                    } catch (Throwable ignored) {}
-                } else if (view instanceof ImageView) {
-                    try {
-                        ((ImageView) view).setColorFilter(fgColor, PorterDuff.Mode.SRC_IN);
-                    } catch (Throwable ignored) {}
+            if (isFgTargetTag(tag)) {
+                int fgColor = resolveFgColor(tag, curAction);
+                if (fgColor != 0) {
+                    changed |= applyFgColor(view, fgColor);
+                } else if (sHasLiveOverrides) {
+                    changed |= restoreFgColor(view);
                 }
             }
         }
@@ -351,59 +391,302 @@ public final class CustomColorsRuntime {
             ViewGroup vg = (ViewGroup) view;
             int count = vg.getChildCount();
             for (int i = 0; i < count; i++) {
-                applyLiveRecursive(vg.getChildAt(i), curAction, curMod, depth + 1);
+                changed |= applyLiveRecursive(vg.getChildAt(i), curAction, curMod, depth + 1);
             }
         }
+        return changed;
     }
 
-    private static void tintBackgroundDrawable(Drawable drawable, int color, int depth) {
-        if (drawable == null || depth > 4) return;
+    private static boolean isBgTargetTag(String sel) {
+        return sel.contains(".keyboard-header-area")
+            || sel.equals(".keyboard-base-area") || sel.startsWith(".keyboard-base-area.")
+            || sel.equals(".keyboard-body-area") || sel.startsWith(".keyboard-body-area.")
+            || sel.equals(".candidates-area") || sel.startsWith(".candidates-area.")
+            || sel.equals(".navbar.for-expression-footer") || sel.startsWith(".navbar.for-expression-footer.")
+            || sel.equals(".background-icon.for-action-key") || sel.startsWith(".background-icon.for-action-key.")
+            || sel.equals(".space_bar") || sel.startsWith(".space_bar.")
+            || ((sel.equals(".keytop") || sel.startsWith(".keytop.")) && !sel.contains(".for-candidate-key"));
+    }
+
+    private static boolean isFgTargetTag(String sel) {
+        return sel.equals(".label") || sel.startsWith(".label.")
+            || sel.equals(".icon") || sel.startsWith(".icon.");
+    }
+
+    private static boolean applyFgColor(View view, int fgColor) {
+        if (view instanceof TextView) {
+            TextView tv = (TextView) view;
+            try {
+                synchronized (ORIG_TV_COLORS) {
+                    if (!ORIG_TV_COLORS.containsKey(tv)) {
+                        ORIG_TV_COLORS.put(tv, tv.getTextColors());
+                    }
+                }
+                sHasLiveOverrides = true;
+                tv.setTextColor(fgColor);
+                return true;
+            } catch (Throwable ignored) {}
+        } else if (view instanceof ImageView) {
+            ImageView iv = (ImageView) view;
+            try {
+                synchronized (ORIG_IV_FILTERS) {
+                    if (!ORIG_IV_FILTERS.containsKey(iv)) {
+                        ORIG_IV_FILTERS.put(iv, iv.getColorFilter());
+                    }
+                }
+                sHasLiveOverrides = true;
+                iv.setColorFilter(fgColor, PorterDuff.Mode.SRC_IN);
+                return true;
+            } catch (Throwable ignored) {}
+        }
+        return false;
+    }
+
+    private static boolean restoreFgColor(View view) {
+        if (view instanceof TextView) {
+            TextView tv = (TextView) view;
+            ColorStateList orig;
+            synchronized (ORIG_TV_COLORS) {
+                orig = ORIG_TV_COLORS.remove(tv);
+            }
+            if (orig != null) {
+                try {
+                    tv.setTextColor(orig);
+                    return true;
+                } catch (Throwable ignored) {}
+            }
+        } else if (view instanceof ImageView) {
+            ImageView iv = (ImageView) view;
+            boolean had;
+            ColorFilter orig = null;
+            synchronized (ORIG_IV_FILTERS) {
+                had = ORIG_IV_FILTERS.containsKey(iv);
+                if (had) orig = ORIG_IV_FILTERS.remove(iv);
+            }
+            if (had) {
+                try {
+                    iv.setColorFilter(orig);
+                    return true;
+                } catch (Throwable ignored) {}
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Tints (when {@code color != 0}) or restores (when {@code color == 0}) a background or keycap
+     * drawable while preserving Frosted Glass alpha and never touching BackgroundBlurDrawable.
+     */
+    private static boolean applyDrawableColor(Drawable drawable, int color, boolean isKey, int depth) {
+        if (drawable == null || depth > 6) return false;
         try {
-            if (drawable.getClass().getName().contains("ThemeBlurBackground")) {
-                return;
+            // 1. Safely unwrap Frosted Glass ThemeBlurBackground -> theme layer ONLY
+            Drawable unwrappedTheme = GboardFrostedGlassRuntime.unwrapThemeDrawable(drawable);
+            if (unwrappedTheme != drawable) {
+                return applyDrawableColor(unwrappedTheme, color, isKey, depth + 1);
             }
-            if (drawable instanceof LiquidGlassDrawable) {
-                tintBackgroundDrawable(((LiquidGlassDrawable) drawable).getThemeLayer(), color, depth + 1);
-                return;
+            // Never touch BackgroundBlurDrawable directly
+            String clsName = drawable.getClass().getName();
+            if (clsName.contains("BackgroundBlurDrawable") || clsName.contains("ThemeBlurBackground")) {
+                return false;
             }
-            if (drawable instanceof LiquidGlassKeyDrawable) {
-                tintBackgroundDrawable(((LiquidGlassKeyDrawable) drawable).getBaseDrawable(), color, depth + 1);
-                return;
-            }
+
+            // 2. Direct GradientDrawable (preserve existing Frosted Glass alpha!)
             if (drawable instanceof GradientDrawable) {
                 GradientDrawable gd = (GradientDrawable) drawable;
-                gd.mutate();
-                gd.setColor(color);
-                return;
+                int prevAlpha = gd.getAlpha();
+                if (color != 0) {
+                    synchronized (ORIG_GD_COLORS) {
+                        if (!ORIG_GD_COLORS.containsKey(gd)) {
+                            ORIG_GD_COLORS.put(gd, gd.getColor());
+                        }
+                    }
+                    sHasLiveOverrides = true;
+                    gd.mutate();
+                    if (isKey) {
+                        gd.setColor(makePressAwareColorStateList(color));
+                    } else {
+                        gd.setColor(ColorStateList.valueOf(color));
+                    }
+                    gd.setAlpha(prevAlpha);
+                    gd.invalidateSelf();
+                    return true;
+                } else {
+                    ColorStateList orig;
+                    synchronized (ORIG_GD_COLORS) {
+                        orig = ORIG_GD_COLORS.remove(gd);
+                    }
+                    if (orig != null) {
+                        gd.mutate();
+                        gd.setColor(orig);
+                        gd.setAlpha(prevAlpha);
+                        gd.invalidateSelf();
+                        return true;
+                    }
+                    return false;
+                }
             }
+
+            // 3. Direct ColorDrawable (preserve existing Frosted Glass alpha channel!)
             if (drawable instanceof ColorDrawable) {
                 ColorDrawable cd = (ColorDrawable) drawable;
-                cd.mutate();
-                cd.setColor(color);
-                return;
+                int prevAlpha = cd.getAlpha();
+                if (color != 0) {
+                    synchronized (ORIG_CD_RGB) {
+                        if (!ORIG_CD_RGB.containsKey(cd)) {
+                            ORIG_CD_RGB.put(cd, cd.getColor() & 0x00FFFFFF);
+                        }
+                    }
+                    sHasLiveOverrides = true;
+                    cd.mutate();
+                    cd.setColor((color & 0x00FFFFFF) | (prevAlpha << 24));
+                    cd.invalidateSelf();
+                    return true;
+                } else {
+                    Integer origRgb;
+                    synchronized (ORIG_CD_RGB) {
+                        origRgb = ORIG_CD_RGB.remove(cd);
+                    }
+                    if (origRgb != null) {
+                        cd.mutate();
+                        cd.setColor((origRgb & 0x00FFFFFF) | (prevAlpha << 24));
+                        cd.invalidateSelf();
+                        return true;
+                    }
+                    return false;
+                }
+            }
+
+            // 4. RippleDrawable / LayerDrawable -> target android.R.id.background first
+            if (drawable instanceof RippleDrawable) {
+                RippleDrawable rd = (RippleDrawable) drawable;
+                Drawable bg = rd.findDrawableByLayerId(android.R.id.background);
+                if (bg != null && bg != drawable) {
+                    return applyDrawableColor(bg, color, isKey, depth + 1);
+                }
+                return false;
             }
             if (drawable instanceof LayerDrawable) {
                 LayerDrawable ld = (LayerDrawable) drawable;
                 Drawable bg = ld.findDrawableByLayerId(android.R.id.background);
                 if (bg != null && bg != drawable) {
-                    tintBackgroundDrawable(bg, color, depth + 1);
-                    return;
+                    return applyDrawableColor(bg, color, isKey, depth + 1);
                 }
+                boolean any = false;
                 int count = ld.getNumberOfLayers();
                 for (int i = 0; i < count; i++) {
                     Drawable child = ld.getDrawable(i);
                     if (child != null && child != drawable) {
-                        tintBackgroundDrawable(child, color, depth + 1);
+                        any |= applyDrawableColor(child, color, isKey, depth + 1);
                     }
                 }
-                return;
+                return any;
             }
-            if (METHOD_DRAWABLE_WRAPPER_GET != null && METHOD_DRAWABLE_WRAPPER_GET.getDeclaringClass().isInstance(drawable)) {
-                Object inner = METHOD_DRAWABLE_WRAPPER_GET.invoke(drawable);
-                if (inner instanceof Drawable && inner != drawable) {
-                    tintBackgroundDrawable((Drawable) inner, color, depth + 1);
+
+            // 5. DrawableWrapper subclasses — handles Gboard's Lrvi (TranslucentKeytopDrawable),
+            //    Lrtk (Material 3 pill keycap), Lrtm (RippleDrawable CSL tint wrapper), and InsetDrawable!
+            if (drawable instanceof DrawableWrapper) {
+                DrawableWrapper dw = (DrawableWrapper) drawable;
+                KeyDrawableMeta meta = inspectKeyDrawable(drawable.getClass());
+
+                // 5a. ColorStateList tint wrapper (Lrtm: holds ColorStateList field and applies SRC_ATOP filter)
+                if (meta.cslField != null) {
+                    Drawable inner = dw.getDrawable();
+                    int prevAlpha = inner != null ? inner.getAlpha() : dw.getAlpha();
+                    if (color != 0) {
+                        synchronized (ORIG_WRAPPER_CSL) {
+                            if (!ORIG_WRAPPER_CSL.containsKey(drawable)) {
+                                Object origObj = meta.cslField.get(drawable);
+                                if (origObj instanceof ColorStateList) {
+                                    ORIG_WRAPPER_CSL.put(drawable, (ColorStateList) origObj);
+                                }
+                            }
+                        }
+                        sHasLiveOverrides = true;
+                        ColorStateList csl = isKey ? makePressAwareColorStateList(color) : ColorStateList.valueOf(color);
+                        meta.cslField.set(drawable, csl);
+                        if (inner != null) {
+                            inner.setColorFilter(color | 0xFF000000, PorterDuff.Mode.SRC_ATOP);
+                            inner.setAlpha(prevAlpha);
+                        }
+                        dw.invalidateSelf();
+                        return true;
+                    } else {
+                        ColorStateList orig;
+                        synchronized (ORIG_WRAPPER_CSL) {
+                            orig = ORIG_WRAPPER_CSL.remove(drawable);
+                        }
+                        if (orig != null) {
+                            meta.cslField.set(drawable, orig);
+                            if (inner != null) {
+                                int def = orig.getColorForState(dw.getState(), orig.getDefaultColor());
+                                inner.setColorFilter(def | 0xFF000000, PorterDuff.Mode.SRC_ATOP);
+                                inner.setAlpha(prevAlpha);
+                            }
+                            dw.invalidateSelf();
+                            return true;
+                        }
+                        return false;
+                    }
+                }
+
+                // 5b. Direct GradientDrawable field (Lrvi.a / Lrtk.b) — avoids missing Inset/Ripple nesting
+                if (meta.gradientField != null) {
+                    Object gdObj = meta.gradientField.get(drawable);
+                    if (gdObj instanceof GradientDrawable) {
+                        boolean did = applyDrawableColor((GradientDrawable) gdObj, color, isKey, depth + 1);
+                        if (did) {
+                            if (meta.dirtyBoolField != null) {
+                                try { meta.dirtyBoolField.setBoolean(drawable, true); } catch (Throwable ignored) {}
+                            }
+                            dw.invalidateSelf();
+                        }
+                        return did;
+                    }
+                }
+
+                // 5c. Generic DrawableWrapper (e.g. InsetDrawable)
+                Drawable inner = dw.getDrawable();
+                if (inner != null && inner != drawable) {
+                    boolean did = applyDrawableColor(inner, color, isKey, depth + 1);
+                    if (did) dw.invalidateSelf();
+                    return did;
                 }
             }
         } catch (Throwable ignored) {}
+        return false;
+    }
+
+    private static KeyDrawableMeta inspectKeyDrawable(Class<?> cls) {
+        KeyDrawableMeta cached = KEY_DRAWABLE_CACHE.get(cls);
+        if (cached != null) return cached;
+
+        Field gdField = null;
+        Field cslField = null;
+        Field dirtyBool = null;
+
+        // Only inspect non-framework DrawableWrapper subclasses (Gboard's obfuscated wrappers)
+        String name = cls.getName();
+        if (!name.startsWith("android.")) {
+            Field[] fields = cls.getDeclaredFields();
+            for (Field f : fields) {
+                if (Modifier.isStatic(f.getModifiers())) continue;
+                Class<?> ft = f.getType();
+                if (gdField == null && ft == GradientDrawable.class) {
+                    f.setAccessible(true);
+                    gdField = f;
+                } else if (cslField == null && ft == ColorStateList.class) {
+                    f.setAccessible(true);
+                    cslField = f;
+                } else if (dirtyBool == null && ft == boolean.class) {
+                    f.setAccessible(true);
+                    dirtyBool = f;
+                }
+            }
+        }
+
+        KeyDrawableMeta meta = new KeyDrawableMeta(gdField, cslField, dirtyBool);
+        KEY_DRAWABLE_CACHE.put(cls, meta);
+        return meta;
     }
 }

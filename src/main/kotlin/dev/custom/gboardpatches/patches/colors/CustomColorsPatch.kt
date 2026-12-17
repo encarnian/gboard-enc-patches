@@ -40,13 +40,13 @@ internal val customColorsSettingsPatch = resourcePatch(
  * letter keys, modifier keys, spacebar, Enter/action key, and key labels/icons.
  *
  * Hooks Gboard's native StylePropertyManager ColorStateList appliers directly so custom colors
- * compose cleanly underneath Frosted & Liquid Glass (or stock themes) with zero conflicts.
+ * compose cleanly underneath Frosted Glass (or stock themes) with zero conflicts.
  *
  * 100% dynamic bytecode discovery across Gboard 18.8.3, 18.0.3, and future builds.
  */
 val customColorsPatch = bytecodePatch(
     name = "Custom Keyboard Colors",
-    description = "Customize keyboard background, toolbar, letter keys, modifier keys, spacebar, Enter key, and label/icon colors with an HSV Color Wheel + Hex picker (stacks cleanly with Frosted & Liquid Glass).",
+    description = "Customize keyboard background, toolbar, letter keys, modifier keys, spacebar, Enter key, and label/icon colors with an HSV Color Wheel + Hex picker (stacks cleanly with Frosted Glass).",
     default = true
 ) {
     compatibleWith(GboardCompatibility.GBOARD)

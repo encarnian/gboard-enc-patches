@@ -1,6 +1,6 @@
 package dev.custom.gboardpatches.ui;
 
-/** Sub-page fragment for Encarnian Patches -> Frosted & Liquid Glass. */
+/** Sub-page fragment for Encarnian Patches -> Frosted Glass. */
 public final class EncarnianGlassFragment extends EncarnianSettingsFragment {
     public EncarnianGlassFragment() {}
 
