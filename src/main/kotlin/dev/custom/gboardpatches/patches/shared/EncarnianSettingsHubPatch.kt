@@ -171,7 +171,7 @@ private fun ResourcePatchContext.writeHubSettingsXml(enabled: Set<EncarnianSetti
     if (EncarnianSettingsSection.ROUNDED_PANEL in enabled) {
         sb.appendLine("""    <androidx.preference.PreferenceCategory android:title="Rounded Keyboard Panel">""")
         sb.appendLine(
-            """        <SwitchPreferenceCompat android:persistent="true" android:title="Enable rounded corners" android:summary="Round the keyboard panel corners (switch theme or reopen Gboard to apply radius changes)" android:key="$PREF_KEY_ROUNDED_PANEL_ENABLED" android:defaultValue="true" />"""
+            """        <SwitchPreferenceCompat android:persistent="true" android:title="Enable rounded corners" android:summary="Round the keyboard panel corners with hardware child clipping (applies live on next keyboard open)" android:key="$PREF_KEY_ROUNDED_PANEL_ENABLED" android:defaultValue="true" />"""
         )
         sb.appendLine(
             """        <Preference android:persistent="false" android:title="Top corner radius" android:summary="24 dp (Auto toolbar clearance: +11 dp)" android:key="$PREF_KEY_ROUNDED_TOP_DP" android:dependency="$PREF_KEY_ROUNDED_PANEL_ENABLED" />"""

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T14:30:00",
-  "description": "Encarnian Gboard Patches v2.1.0: Dedicated Encarnian Patches settings hub, Modern Keypress Haptics, fixed Backspace Haptics styles at non-default sliders, Rounded Keyboard Panel + Auto Top Toolbar Clearance, and Disable One-Handed Mode on Long-Press Enter.",
-  "download_url": "https://github.com/encarnian/gboard-enc-patches/releases/download/v2.1.0/patches-2.1.0.mpp",
+  "created_at": "2026-12-17T15:05:00",
+  "description": "Encarnian Gboard Patches v2.1.1: Fix straight edge/notch near rounded top corners via hardware RoundRect ViewOutlineProvider clipping, apply radius changes live without theme reload, and raise top/bottom radius slider range to 0–80 dp (extra toolbar height to 0–48 dp).",
+  "download_url": "https://github.com/encarnian/gboard-enc-patches/releases/download/v2.1.1/patches-2.1.1.mpp",
   "signature_download_url": "",
-  "version": "2.1.0"
+  "version": "2.1.1"
 }

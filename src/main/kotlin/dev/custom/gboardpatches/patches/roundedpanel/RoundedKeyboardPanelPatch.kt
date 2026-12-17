@@ -45,7 +45,7 @@ internal val roundedKeyboardPanelSettingsPatch = resourcePatch(
  */
 val roundedKeyboardPanelPatch = bytecodePatch(
     name = "Rounded Keyboard Panel + Toolbar Clearance",
-    description = "Adds customizable top/bottom rounded keyboard corners (0–48 dp) with automatic and manual top toolbar clearance so rounded top corners never curve behind toolbar icons.",
+    description = "Adds customizable top/bottom rounded keyboard corners (0–80 dp) with true hardware child clipping and automatic/manual top toolbar clearance so rounded top corners never clip or step behind toolbar icons.",
     default = true
 ) {
     compatibleWith(GboardCompatibility.GBOARD)

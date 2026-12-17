@@ -54,20 +54,19 @@ jobs:
       - name: Prepare Release Notes
         run: |
           cat << 'EOF' > release-notes.md
-          ### Encarnian Gboard Patches Suite (`v2.1.0`)
+          ### Encarnian Gboard Patches Suite (`v2.1.1`)
 
-          #### ✨ What's New in `v2.1.0`
-          - **Dedicated "Encarnian Patches" Settings Hub**: All patch controls now live cleanly inside a native **Encarnian Patches** entry in Gboard's main settings menu (organized into categories for enabled patches + a built-in **Try keyboard** test box). 100% immune to `Package Rename` and coexists cleanly beside third-party patch hubs.
-          - **Modern Keypress Haptics (NEW)**: Enables crisp Android `VibrationEffect` primitives (`PRIMITIVE_CLICK`) on supported API 30+ devices with a live toggle, hooked conflict-free so it stacks cleanly alongside other vibration patches.
-          - **Backspace Repeat Haptics Fixes**: Fixed *Light crisp tick* (previously mapped to a silent no-op) and *Subtle release* (previously vetoed by Gboard whenever vibration strength != System Default) by routing through Gboard's direct gated haptic helper, plus improved *Custom strength* defaults (`35`, `% / ms`) for modern primitive haptics.
-          - **Rounded Keyboard Panel + Top Toolbar Clearance (NEW)**: Customizable top/bottom corner radii (`0–48 dp`) paired with **Auto top toolbar clearance** and an **Extra top toolbar height** slider (`0–32 dp`) so curved top corners sit cleanly above toolbar icons without clipping behind them.
-          - **Disable One-Handed Mode on Long-Press Enter (NEW)**: Live-toggleable patch preventing long-press Enter from triggering one-handed mode while keeping toolbar/settings one-handed mode intact.
+          #### 🛠️ What's Fixed & Improved in `v2.1.1`
+          - **Fixed Straight Edge / Notch Near Rounded Top Corners**: Attached a hardware-clippable `RoundRect` `ViewOutlineProvider` + `setClipToOutline(true)` directly to `.keyboard-base-area.keyboard-outline` so opaque child views (`.keyboard-header-area`, `.keyboard-body-area`, top divider) are clipped cleanly along the exact circular corner arc on every Android/OEM GPU (including ColorOS).
+          - **Higher Corner Radius & Clearance Limits**: Increased **Top corner radius** and **Bottom corner radius** slider range from `0–48 dp` to **`0–80 dp`**, and **Extra top toolbar height** from `0–32 dp` to **`0–48 dp`**.
+          - **Instant Live Corner Radius Updates**: Changing corner radius or toggling rounding now syncs the panel outline and background drawable live on the very next keyboard open (including right inside **Try keyboard**) — no theme switch or force-stop required.
 
           #### 🧩 Included Patches (All Independently Selectable)
-          - **Backspace Repeat Haptic Feedback**
-          - **Modern Keypress Haptics**
-          - **Glide Trail Customization**
-          - **Rounded Keyboard Panel + Toolbar Clearance**
+          - **Dedicated "Encarnian Patches" Settings Hub** in Gboard's main settings menu
+          - **Modern Keypress Haptics** (live-toggleable `PRIMITIVE_CLICK`, conflict-free)
+          - **Backspace Repeat Haptic Feedback** (all styles working at any Gboard slider value)
+          - **Glide Trail Customization** (Color Wheel + Hex, Rainbow RGB, Opacity, Fade, Width, Length)
+          - **Rounded Keyboard Panel + Toolbar Clearance** (`0–80 dp` corners + auto/manual clearance)
           - **Disable One-Handed Mode on Long-Press Enter**
           - **Enter Key Tasker Event**
 

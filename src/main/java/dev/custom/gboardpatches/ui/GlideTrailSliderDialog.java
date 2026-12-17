@@ -101,33 +101,33 @@ public class GlideTrailSliderDialog {
             showTrailPreview = false;
         } else if (GlideTrailPreferences.PREF_ROUNDED_TOP_DP.equals(key)) {
             title = "Top Corner Radius";
-            subtitle = "Curvature of the keyboard panel's top-left and top-right corners (Auto clearance scales automatically)";
+            subtitle = "Curvature of the keyboard panel's top corners (applies live; Auto clearance scales automatically)";
             unit = "dp";
             min = 0;
-            max = 48;
+            max = 80;
             defVal = 24;
-            presets = new int[] { 0, 12, 18, 24, 32, 40, 48 };
-            presetLabels = new String[] { "0dp (Sharp)", "12dp", "18dp", "24dp (Default)", "32dp (Deep)", "40dp", "48dp (Max)" };
+            presets = new int[] { 0, 16, 24, 32, 44, 56, 68, 80 };
+            presetLabels = new String[] { "0dp (Sharp)", "16dp", "24dp (Default)", "32dp", "44dp (Curved)", "56dp (Deep)", "68dp", "80dp (Max)" };
             showTrailPreview = false;
         } else if (GlideTrailPreferences.PREF_ROUNDED_BOTTOM_DP.equals(key)) {
             title = "Bottom Corner Radius";
             subtitle = "Curvature of the keyboard panel's bottom corners (0 dp = flush with screen edge)";
             unit = "dp";
             min = 0;
-            max = 48;
+            max = 80;
             defVal = 0;
-            presets = new int[] { 0, 8, 16, 24, 32, 48 };
-            presetLabels = new String[] { "0dp (Sharp)", "8dp", "16dp", "24dp", "32dp", "48dp" };
+            presets = new int[] { 0, 12, 24, 36, 48, 64, 80 };
+            presetLabels = new String[] { "0dp (Sharp)", "12dp", "24dp", "36dp", "48dp", "64dp", "80dp" };
             showTrailPreview = false;
         } else if (GlideTrailPreferences.PREF_ROUNDED_EXTRA_TOP_DP.equals(key)) {
             title = "Extra Top Toolbar Height";
             subtitle = "Additional top padding added above toolbar icons on top of Auto clearance (works standalone too)";
             unit = "dp";
             min = 0;
-            max = 32;
+            max = 48;
             defVal = 0;
-            presets = new int[] { 0, 4, 8, 12, 16, 24, 32 };
-            presetLabels = new String[] { "+0dp (Auto)", "+4dp", "+8dp", "+12dp", "+16dp", "+24dp", "+32dp" };
+            presets = new int[] { 0, 4, 8, 12, 16, 24, 36, 48 };
+            presetLabels = new String[] { "+0dp (Auto)", "+4dp", "+8dp", "+12dp", "+16dp", "+24dp", "+36dp", "+48dp" };
             showTrailPreview = false;
         } else {
             return;
